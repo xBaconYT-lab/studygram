@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studygram ✨ — Study Tracker, Planner & Bucket List</title>
+  <meta name="description" content="A cozy studygram dashboard to track your study hours, plan on a calendar synced with Google Calendar, keep a bucket list, and chase your goals." />
+  <meta name="theme-color" content="#b8a4e3" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <!-- gradient def for progress rings -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#b8a4e3" />
+        <stop offset="100%" stop-color="#f7b7cd" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- ============================================================ HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">📚</div>
+      <div>
+        <h1>Studygram</h1>
+        <div class="tag">study · plan · glow up</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">🌙</button>
+    <button class="icon-btn" id="settings-btn" title="Settings" aria-label="Settings">⚙️</button>
+  </header>
+
+  <!-- ============================================================== NAV -->
+  <nav class="nav" aria-label="Sections">
+    <button class="nav-link active" data-tab="dashboard">🏠 Dashboard</button>
+    <button class="nav-link" data-tab="timer">⏱️ Study Timer</button>
+    <button class="nav-link" data-tab="calendar">🗓️ Calendar</button>
+    <button class="nav-link" data-tab="bucket">🌟 Bucket List</button>
+    <button class="nav-link" data-tab="goals">🎯 Goals</button>
+  </nav>
+
+  <main>
+    <!-- ======================================================= DASHBOARD -->
+    <section class="tab active" id="tab-dashboard">
+      <div class="hero">
+        <h2 id="greet">Welcome ✨</h2>
+        <p>Here's your study glow-up at a glance. Consistency &gt; perfection.</p>
+      </div>
+
+      <div class="grid g-4" style="margin-bottom:18px">
+        <div class="card stat"><div class="emoji">⏳</div><div class="num" id="stat-today">0m</div><div class="cap">Today</div></div>
+        <div class="card stat"><div class="emoji">🔥</div><div class="num" id="stat-streak">0 days</div><div class="cap">Streak</div></div>
+        <div class="card stat"><div class="emoji">📆</div><div class="num" id="stat-week">0m</div><div class="cap">This week</div></div>
+        <div class="card stat"><div class="emoji">🏆</div><div class="num" id="stat-total">0m</div><div class="cap">All time</div></div>
+      </div>
+
+      <div class="grid g-3">
+        <div class="card">
+          <div class="card-head"><h3>🎯 Daily goal</h3></div>
+          <div id="today-ring"></div>
+        </div>
+        <div class="card span-2">
+          <div class="card-head"><h3>📊 This week</h3><small>green = goal reached</small></div>
+          <div id="dash-week-chart"></div>
+        </div>
+      </div>
+
+      <div class="grid g-2" style="margin-top:18px">
+        <div class="card">
+          <div class="card-head"><h3>🗓️ Today's plans</h3>
+            <button class="btn tiny ghost" onclick="SG.app.showTab('calendar')">Open calendar</button></div>
+          <div id="dash-today-plans"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>🎯 Goals</h3>
+            <button class="btn tiny ghost" onclick="SG.app.showTab('goals')">All goals</button></div>
+          <div id="dash-goals"></div>
+        </div>
+      </div>
+
+      <div class="grid g-2" style="margin-top:18px">
+        <div class="card">
+          <div class="card-head"><h3>🌟 Bucket list</h3>
+            <button class="btn tiny ghost" onclick="SG.app.showTab('bucket')">See all</button></div>
+          <ul class="dash-bucket" id="dash-bucket"></ul>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;justify-content:center">
+          <div class="card-head"><h3>💬 Daily motivation</h3></div>
+          <p class="quote" id="dash-quote"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================== TIMER -->
+    <section class="tab" id="tab-timer">
+      <div class="hero"><h2>⏱️ Study Timer</h2><p>Start the timer for a focus session, or log time you've already done.</p></div>
+
+      <div class="card timer-hero">
+        <div class="timer-subject-wrap" style="justify-content:center">
+          <label style="margin:0">Subject
+            <select id="timer-subject" style="min-width:180px"></select>
+          </label>
+        </div>
+        <div class="timer-clock" id="timer-clock">00:00:00</div>
+        <div class="timer-controls">
+          <button class="btn" id="timer-start">▶ Start focus</button>
+          <button class="btn danger hidden" id="timer-stop">■ Stop &amp; log</button>
+          <button class="btn ghost" id="timer-manual">✎ Log time manually</button>
+        </div>
+      </div>
+
+      <div class="grid g-2" style="margin-top:18px">
+        <div class="card">
+          <div class="card-head"><h3>📊 This week</h3></div>
+          <div id="timer-week-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>📚 By subject</h3></div>
+          <div id="subject-breakdown"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="card-head"><h3>🕑 Recent sessions</h3></div>
+        <div id="session-list"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= CALENDAR -->
+    <section class="tab" id="tab-calendar">
+      <div class="hero"><h2>🗓️ Calendar &amp; Planner</h2><p>Click any day to add a study plan. Sync it to your Google Calendar.</p></div>
+
+      <div class="card">
+        <div class="cal-toolbar">
+          <h3 id="cal-title">Month</h3>
+          <button class="btn tiny ghost" id="cal-prev">‹ Prev</button>
+          <button class="btn tiny ghost" id="cal-today">Today</button>
+          <button class="btn tiny ghost" id="cal-next">Next ›</button>
+          <button class="btn tiny" id="cal-add">＋ New plan</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="gcal-bar" id="gcal-status"></div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="card-head"><h3>📌 Upcoming plans</h3></div>
+        <div id="upcoming-list"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================== BUCKET -->
+    <section class="tab" id="tab-bucket">
+      <div class="hero"><h2>🌟 Bucket List</h2><p>Dream big. Every check-off is proof you're becoming that person.</p></div>
+
+      <div class="card">
+        <div class="bucket-progress" id="bucket-progress"></div>
+        <div class="bucket-add">
+          <input type="text" id="bucket-input" placeholder="Add a dream, e.g. Get a 4.0 GPA" />
+          <select id="bucket-cat" style="width:auto"></select>
+          <button class="btn" id="bucket-add">＋ Add</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div id="bucket-groups"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ GOALS -->
+    <section class="tab" id="tab-goals">
+      <div class="hero"><h2>🎯 Goals &amp; Motivation</h2><p>Track measurable targets and feed your mind good things.</p></div>
+
+      <div class="card">
+        <div class="card-head"><h3>🎯 My goals</h3><button class="btn tiny" id="goals-new">＋ New goal</button></div>
+        <div class="grid g-3" id="goals-grid"></div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="card-head"><h3>💖 Daily affirmations</h3></div>
+        <div id="affirmations"></div>
+      </div>
+    </section>
+
+    <div class="footer">Made with 💜 for your glow-up · Studygram · your data stays private in this browser</div>
+  </main>
+
+  <!-- ============================================================= MODAL -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head"><h3 id="modal-title"></h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/gcal.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
