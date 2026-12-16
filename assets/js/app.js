@@ -670,7 +670,10 @@ window.SG = window.SG || {};
         '<button class="btn ghost tiny" id="set-export">⬇ Export</button>' +
         '<button class="btn ghost tiny" id="set-import">⬆ Import</button>' +
         '<button class="btn ghost tiny danger" id="set-reset">Reset all</button>' +
-      "</div>"
+      "</div>" +
+      (S.hasImportBackup()
+        ? '<p class="hint"><button class="link-btn" id="set-undo">Undo last import</button></p>'
+        : "")
     ),
     '<button class="btn ghost" data-close>Cancel</button><button class="btn" id="set-save">Save</button>');
 
@@ -698,20 +701,53 @@ window.SG = window.SG || {};
       inp.type = "file"; inp.accept = "application/json";
       inp.onchange = () => {
         const f = inp.files[0]; if (!f) return;
+        if (f.size > 10 * 1024 * 1024) { toast("That file is too big to be a Studygram backup.", "warn"); return; }
         const rd = new FileReader();
         rd.onload = () => {
-          try { S.importData(rd.result); closeModal(); renderAll(); toast("Data imported ✓", "ok"); }
-          catch (e) { toast("Invalid backup file.", "warn"); }
+          let checked;
+          try { checked = S.parseImport(rd.result); }
+          catch (e) { toast(e.message || "Invalid backup file.", "warn"); return; }
+          confirmImport(checked);
         };
         rd.readAsText(f);
       };
       inp.click();
     };
+    if ($("#set-undo")) {
+      $("#set-undo").onclick = () => {
+        try {
+          if (S.undoImport()) { closeModal(); applyTheme(S.state.profile.theme || "light"); renderAll(); toast("Last import undone.", "ok"); }
+        } catch (e) { toast("Could not read the saved backup.", "warn"); }
+      };
+    }
     $("#set-reset").onclick = () => {
       openModal("Reset everything?",
         '<p>This permanently clears all your sessions, plans, goals and bucket list in this browser. This cannot be undone.</p>',
         '<button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="set-reset2">Yes, reset</button>');
       $("#set-reset2").onclick = () => { S.resetAll(); closeModal(); renderAll(); toast("Everything reset."); };
+    };
+  }
+
+  function confirmImport(checked) {
+    const names = { sessions: "Sessions", events: "Plans", bucket: "Bucket list", goals: "Goals" };
+    const rows = Object.keys(checked.counts).map((k) => {
+      const c = checked.counts[k];
+      return "<li>" + names[k] + ": " + c.imported + " to import" +
+        (c.skipped ? ", " + c.skipped + " skipped (missing or invalid fields)" : "") + "</li>";
+    }).join("");
+    openModal("Replace your data?", (
+      "<p>This replaces what is in this browser with the backup file.</p>" +
+      (rows ? '<ul class="import-summary">' + rows + "</ul>" : "") +
+      '<p class="hint">Your current data is kept so you can undo this once from Settings.</p>'
+    ),
+    '<button class="btn ghost" data-close>Cancel</button><button class="btn" id="imp-go">Replace</button>');
+    $("#imp-go").onclick = () => {
+      try { S.applyImport(checked); }
+      catch (e) { toast(e.message || "Import failed.", "warn"); return; }
+      closeModal();
+      applyTheme(S.state.profile.theme || "light");
+      renderAll();
+      toast("Data imported.", "ok");
     };
   }
 
