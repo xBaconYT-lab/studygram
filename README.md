@@ -1,48 +1,67 @@
-# 📚 Studygram
+# Studygram
 
-A cozy **studygram** dashboard to help you actually follow your plans and glow up.
+A study tracker that runs entirely in the browser: a focus timer, a calendar planner, goals and a bucket list.
 
-- ⏱️ **Study timer** — start/stop focus sessions or log time manually, per subject
-- 📊 **Stats** — today / week / all-time hours, daily-goal ring, streak counter, weekly bar chart, subject breakdown
-- 🗓️ **Calendar planner** — click any day to add plans, with optional **two-way Google Calendar sync**
-- 🌟 **Bucket list** — dreams by category with progress
-- 🎯 **Goals & affirmations** — measurable targets with progress rings + daily motivation
-- 🌙 Light / dark pastel themes, fully responsive, works on phone
-- 🔒 Your data lives **privately in your own browser** (localStorage). Nothing is uploaded anywhere.
+Live: https://xbaconyt-lab.github.io/studygram/
 
-No build step, no server, no database — it's a plain static site, perfect for **GitHub Pages**.
+![Dashboard, light theme](docs/img/dashboard-desktop-light.webp)
 
-## 🚀 Live site
+| Calendar | Timer | Phone, dark |
+| --- | --- | --- |
+| ![Calendar](docs/img/calendar-desktop-light.webp) | ![Timer](docs/img/timer-desktop-light.webp) | ![Dashboard on a phone, dark theme](docs/img/dashboard-phone-dark.webp) |
 
-Once GitHub Pages is enabled, your site is at:
+## What it does
 
-```
-https://<your-username>.github.io/<repo-name>/
-```
+- Timer for focus sessions per subject, or log time by hand. Sessions can be edited later.
+- Today, this week and all-time totals, a daily goal ring, a streak, a 7-day chart and a per-subject breakdown with optional weekly targets.
+- Calendar planner. Click a day to add a plan, and optionally push it to Google Calendar.
+- Goals with progress, and a bucket list grouped by category.
+- Light and dark themes, keyboard friendly, works on a phone, and can be installed and used offline.
 
-## 🔗 Google Calendar sync (optional)
+## Where your data lives
 
-The calendar works fully on its own. To make plans also appear on your real Google
-Calendar, follow **[SETUP.md](SETUP.md)** — a ~5-minute one-time setup where you create
-a free Google OAuth Client ID and paste it into the app's ⚙️ Settings. Sync happens
-directly from your browser to your Google account; there's no middle-man server.
+Everything is saved in your browser's `localStorage` on the device you are using. There is no account and no server, and nothing is uploaded. That also means:
 
-Known limit: when you import from Google, an event that spans several days shows up
-only on its first day.
+- Data does not follow you to another browser or device on its own. Use Settings, Export to save a JSON backup and Import to load it somewhere else.
+- Clearing site data in the browser deletes it.
+- Import checks the file, shows what it will replace and keeps your previous data so the last import can be undone once.
+- Settings also has a CSV export of your sessions for spreadsheets.
 
-## 🧑‍💻 Run locally
+Google Calendar sync is optional and off until you add your own OAuth Client ID (see [SETUP.md](SETUP.md)). When it is on, the browser talks to Google directly. The access token is kept in memory only, so you reconnect once per visit.
+
+## Run it locally
+
+It is a static site with no build step.
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Then open <http://localhost:8080>.
+Then open http://localhost:8080.
 
-## 💾 Backups
+## Tests
 
-Settings → **Export** saves a `.json` backup of everything. **Import** restores it (handy
-when switching browsers or devices, since data is stored per-browser).
+The date, streak, import and CSV logic in `assets/js/store.js` and the Google date mapping in `assets/js/gcal.js` have tests that use Node's built-in runner. Node 22 or newer, no dependencies:
 
----
+```bash
+npm test
+```
 
-Made with 💜 — study now, shine later.
+They also run in GitHub Actions on every push and pull request.
+
+## Known limits
+
+- When importing from Google Calendar, an event that spans several days shows up only on its first day.
+- Editing a synced plan updates its title and time on Google, not its description.
+- The weekly targets and "This week" use the last 7 days, not a Monday to Sunday week.
+- The Content-Security-Policy in `index.html` is written but commented out until the Google connect flow has been tested with it.
+
+## Roadmap
+
+- Turn on the Content-Security-Policy after testing it with a real Client ID.
+- Spread multi-day Google events across every day they cover.
+- A simple monthly view of study time.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
