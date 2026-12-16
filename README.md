@@ -27,6 +27,9 @@ Calendar, follow **[SETUP.md](SETUP.md)** — a ~5-minute one-time setup where y
 a free Google OAuth Client ID and paste it into the app's ⚙️ Settings. Sync happens
 directly from your browser to your Google account; there's no middle-man server.
 
+Known limit: when you import from Google, an event that spans several days shows up
+only on its first day.
+
 ## 🧑‍💻 Run locally
 
 ```bash
