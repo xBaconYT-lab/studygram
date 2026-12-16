@@ -332,6 +332,7 @@ main { padding: 8px clamp(16px, 4vw, 40px) 80px; max-width: 1180px; margin: 0 au
   transition: transform .14s, box-shadow .2s, opacity .2s;
 }
 :root[data-theme="dark"] .btn { color: #1a1526; }
+:root[data-theme="dark"] .btn.ghost { color: var(--ink); } /* the rule above outranked .btn.ghost and hid ghost button text */
 .btn:hover { transform: translateY(-2px); }
 .btn:active { transform: translateY(0); }
 .btn.ghost { background: var(--card-solid); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
