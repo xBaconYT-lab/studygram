@@ -10,8 +10,12 @@ window.SG = window.SG || {};
 
   const KEY = "studygram_v1";
   const TIMER_KEY = "studygram_timer";
+  const BACKUP_KEY = "studygram_backup_before_import";
+  // Bump when the stored shape changes, and migrate older data in load().
+  const VERSION = 2;
 
   const defaults = {
+    version: VERSION,
     profile: { name: "", dailyGoalMinutes: 240, theme: "light" },
     sessions: [], // { id, date:'YYYY-MM-DD', subject, minutes, note, ts }
     events: [],   // { id, date:'YYYY-MM-DD', time, endTime, title, note, gcalId }
@@ -34,6 +38,7 @@ window.SG = window.SG || {};
       merged.profile = Object.assign(clone(defaults.profile), parsed.profile || {});
       merged.settings = Object.assign(clone(defaults.settings), parsed.settings || {});
       if (!Array.isArray(merged.subjects) || !merged.subjects.length) merged.subjects = clone(defaults.subjects);
+      merged.version = VERSION; // version 1 had no field and needs no migration
       return merged;
     } catch (e) {
       console.warn("[SG] load failed, using defaults", e);
@@ -152,15 +157,145 @@ window.SG = window.SG || {};
       else localStorage.removeItem(TIMER_KEY);
     } catch (e) { /* ignore */ }
   }
+  /* Turn a stopped timer into a session, or null if it ran under a full
+     minute. Only whole minutes count, and the session belongs to the day
+     the timer started, so 23:30 to 00:20 stays on the first day. */
+  function sessionFromTimer(running, now) {
+    const minutes = Math.floor((now - running.startTs) / 60000);
+    if (minutes < 1) return null;
+    return {
+      id: uid(), date: dateStr(new Date(running.startTs)), subject: running.subject,
+      minutes, note: "", ts: now,
+    };
+  }
 
   /* ---- export / import ---- */
   function exportData() { return JSON.stringify(state, null, 2); }
-  function importData(json) {
-    const parsed = JSON.parse(json);
-    Object.keys(defaults).forEach((k) => {
-      if (parsed[k] !== undefined) state[k] = parsed[k];
+
+  const MAX_ROWS = 20000; // per list, far above real use, stops a huge file freezing the page
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const ID_RE = /^[\w-]{1,64}$/;
+
+  function text(v, max) { return typeof v === "string" ? v.trim().slice(0, max) : ""; }
+  function isDate(v) {
+    if (typeof v !== "string" || !DATE_RE.test(v)) return false;
+    return dateStr(parseDate(v)) === v; // rejects 2026-02-30
+  }
+  function timeOrEmpty(v) { return typeof v === "string" && TIME_RE.test(v) ? v : ""; }
+  function id(v) { return typeof v === "string" && ID_RE.test(v) ? v : uid(); }
+  function stamp(v) { return Number.isFinite(v) ? v : Date.now(); }
+
+  // Each returns a clean row, or null to skip it.
+  const rowCleaners = {
+    sessions(r) {
+      const minutes = Number(r.minutes);
+      if (!isDate(r.date) || !Number.isFinite(minutes) || minutes <= 0 || minutes > 1440) return null;
+      return { id: id(r.id), date: r.date, subject: text(r.subject, 80) || "Other",
+        minutes: Math.round(minutes), note: text(r.note, 500), ts: stamp(r.ts) };
+    },
+    events(r) {
+      const title = text(r.title, 200);
+      if (!isDate(r.date) || !title) return null;
+      const gcalId = typeof r.gcalId === "string" && /^[\w-]{1,1024}$/.test(r.gcalId) ? r.gcalId : null;
+      return { id: id(r.id), date: r.date, title, time: timeOrEmpty(r.time),
+        endTime: timeOrEmpty(r.endTime), note: text(r.note, 1000), gcalId };
+    },
+    bucket(r) {
+      const t = text(r.text, 300);
+      if (!t) return null;
+      return { id: id(r.id), text: t, category: text(r.category, 40), done: r.done === true, ts: stamp(r.ts) };
+    },
+    goals(r) {
+      const title = text(r.title, 200);
+      const target = Number(r.target), current = Number(r.current);
+      if (!title || !Number.isFinite(target) || target <= 0 || !Number.isFinite(current) || current < 0) return null;
+      return { id: id(r.id), title, target, current, unit: text(r.unit, 40), ts: stamp(r.ts) };
+    },
+  };
+
+  /* Parse and check a backup file without touching state.
+     Throws on anything that is not a Studygram backup. Bad rows inside a
+     good file are skipped and counted. Lists missing from the file are left
+     as they are. */
+  function parseImport(json) {
+    let parsed;
+    try { parsed = JSON.parse(json); } catch (e) { throw new Error("The file is not valid JSON."); }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("This is not a Studygram backup.");
+    if (Number(parsed.version) > VERSION) throw new Error("This backup is from a newer version of Studygram.");
+
+    const data = {};
+    const counts = {};
+    Object.keys(rowCleaners).forEach((k) => {
+      if (parsed[k] === undefined) return;
+      if (!Array.isArray(parsed[k])) throw new Error('"' + k + '" should be a list.');
+      if (parsed[k].length > MAX_ROWS) throw new Error('"' + k + '" has more than ' + MAX_ROWS + " rows.");
+      const seen = new Set();
+      const rows = [];
+      parsed[k].forEach((r) => {
+        const row = r && typeof r === "object" ? rowCleaners[k](r) : null;
+        if (!row) return;
+        while (seen.has(row.id)) row.id = uid(); // duplicate ids would make delete/edit hit the wrong row
+        seen.add(row.id);
+        rows.push(row);
+      });
+      data[k] = rows;
+      counts[k] = { imported: rows.length, skipped: parsed[k].length - rows.length };
     });
+
+    if (parsed.subjects !== undefined) {
+      if (!Array.isArray(parsed.subjects)) throw new Error('"subjects" should be a list.');
+      const subs = parsed.subjects.map((s) => text(s, 80)).filter(Boolean).slice(0, 100);
+      if (subs.length) data.subjects = subs;
+    }
+    if (parsed.profile && typeof parsed.profile === "object") {
+      const p = parsed.profile;
+      const goal = Number(p.dailyGoalMinutes);
+      data.profile = {
+        name: text(p.name, 80),
+        dailyGoalMinutes: Number.isFinite(goal) && goal > 0 && goal <= 1440 ? Math.round(goal) : defaults.profile.dailyGoalMinutes,
+        theme: p.theme === "dark" ? "dark" : "light",
+      };
+      if (Array.isArray(p.affirmations)) {
+        const aff = p.affirmations.map((a) => text(a, 300)).filter(Boolean).slice(0, 50);
+        if (aff.length) data.profile.affirmations = aff;
+      }
+    }
+    if (parsed.settings && typeof parsed.settings === "object") {
+      data.settings = { googleClientId: text(parsed.settings.googleClientId, 300) };
+    }
+    if (!Object.keys(data).length) throw new Error("Nothing to import in this file.");
+    return { data, counts };
+  }
+
+  /* Replace state with a checked import. The old data is kept under
+     BACKUP_KEY so the last import can be undone once. */
+  function applyImport(checked) {
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify(state)); } catch (e) {
+      throw new Error("Could not save a backup of your current data, so nothing was imported.");
+    }
+    Object.keys(checked.data).forEach((k) => { state[k] = checked.data[k]; });
+    state.version = VERSION;
     save();
+  }
+  function importData(json) {
+    const checked = parseImport(json);
+    applyImport(checked);
+    return checked.counts;
+  }
+  function hasImportBackup() {
+    try { return !!localStorage.getItem(BACKUP_KEY); } catch (e) { return false; }
+  }
+  function undoImport() {
+    let raw = null;
+    try { raw = localStorage.getItem(BACKUP_KEY); } catch (e) { /* ignore */ }
+    if (!raw) return false;
+    const old = JSON.parse(raw);
+    Object.keys(defaults).forEach((k) => { if (old[k] !== undefined) state[k] = old[k]; });
+    state.version = VERSION;
+    save();
+    try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* ignore */ }
+    return true;
   }
   function resetAll() {
     Object.keys(defaults).forEach((k) => { state[k] = clone(defaults)[k]; });
@@ -172,7 +307,7 @@ window.SG = window.SG || {};
     state, save, uid,
     dateStr, todayStr, parseDate, addDays, humanDate,
     minutesOn, totalMinutes, last7, streak, subjectTotals, fmtHM,
-    getTimer, setTimer,
-    exportData, importData, resetAll,
+    getTimer, setTimer, sessionFromTimer,
+    exportData, parseImport, applyImport, importData, hasImportBackup, undoImport, resetAll,
   };
 })(window.SG);

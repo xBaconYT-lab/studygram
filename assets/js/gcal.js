@@ -111,10 +111,11 @@ window.SG = window.SG || {};
   function toDateTimes(evt) {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (!evt.time) {
-      // all-day event
+      // all-day event: Google treats end.date as exclusive, so a one-day event ends the next day
+      const next = SG.store.dateStr(SG.store.addDays(SG.store.parseDate(evt.date), 1));
       return {
         start: { date: evt.date },
-        end: { date: evt.date },
+        end: { date: next },
       };
     }
     const start = evt.date + "T" + (evt.time.length === 5 ? evt.time : evt.time + ":00");
@@ -126,9 +127,13 @@ window.SG = window.SG || {};
       endTime = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     }
     const end = evt.date + "T" + (endTime.length === 5 ? endTime : endTime + ":00");
+    const startD = new Date(start);
+    const endD = new Date(end);
+    // 23:00 to 00:30 means it ends after midnight; Google rejects an end before the start
+    if (endD <= startD) endD.setDate(endD.getDate() + 1);
     return {
-      start: { dateTime: new Date(start).toISOString(), timeZone: tz },
-      end: { dateTime: new Date(end).toISOString(), timeZone: tz },
+      start: { dateTime: startD.toISOString(), timeZone: tz },
+      end: { dateTime: endD.toISOString(), timeZone: tz },
     };
   }
 
@@ -146,6 +151,18 @@ window.SG = window.SG || {};
       resource: resource,
     });
     return resp.result; // has .id, .htmlLink
+  }
+
+  async function updateEvent(gcalId, evt) {
+    if (!connected()) throw new Error("Not connected to Google Calendar.");
+    const times = toDateTimes(evt);
+    // Only title and time are sent. The description is left alone so events imported from Google keep their text.
+    const resp = await window.gapi.client.calendar.events.patch({
+      calendarId: "primary",
+      eventId: gcalId,
+      resource: { summary: evt.title, start: times.start, end: times.end },
+    });
+    return resp.result;
   }
 
   async function deleteEvent(gcalId) {
@@ -172,23 +189,27 @@ window.SG = window.SG || {};
       maxResults: 100,
       orderBy: "startTime",
     });
-    return (resp.result.items || []).map((it) => {
-      const startISO = it.start.dateTime || it.start.date;
-      const d = new Date(startISO);
-      return {
-        gcalId: it.id,
-        title: it.summary || "(no title)",
-        date: SG.store.dateStr(d),
-        time: it.start.dateTime
-          ? String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
-          : "",
-        note: it.description || "",
-      };
-    });
+    return (resp.result.items || []).map(fromGoogle);
+  }
+
+  /* Map a Google event to the shape Studygram stores. */
+  function fromGoogle(it) {
+    // new Date("YYYY-MM-DD") parses as UTC and shifts a day back west of UTC, so read date-only values as local
+    const d = it.start.dateTime ? new Date(it.start.dateTime) : SG.store.parseDate(it.start.date);
+    return {
+      gcalId: it.id,
+      title: it.summary || "(no title)",
+      date: SG.store.dateStr(d),
+      time: it.start.dateTime
+        ? String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
+        : "",
+      note: it.description || "",
+    };
   }
 
   SG.gcal = {
     configured, connected, connect, disconnect,
-    pushEvent, deleteEvent, pullUpcoming, setOnChange,
+    pushEvent, updateEvent, deleteEvent, pullUpcoming, setOnChange,
+    toDateTimes, fromGoogle,
   };
 })(window.SG);

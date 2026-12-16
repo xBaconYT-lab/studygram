@@ -218,15 +218,12 @@ window.SG = window.SG || {};
   function stopTimer() {
     const running = S.getTimer();
     if (!running) return;
-    const mins = Math.round((Date.now() - running.startTs) / 60000);
+    const session = S.sessionFromTimer(running, Date.now());
     S.setTimer(null);
-    if (mins >= 1) {
-      S.state.sessions.push({
-        id: S.uid(), date: S.todayStr(), subject: running.subject,
-        minutes: mins, note: "", ts: Date.now(),
-      });
+    if (session) {
+      S.state.sessions.push(session);
       S.save();
-      toast("Logged " + S.fmtHM(mins) + " of " + running.subject + " 🌱", "ok");
+      toast("Logged " + S.fmtHM(session.minutes) + " of " + running.subject + " 🌱", "ok");
     } else {
       toast("Session under a minute — not logged.");
     }
@@ -234,32 +231,37 @@ window.SG = window.SG || {};
     renderDashboard();
   }
 
-  function addManual() {
-    openModal("Log study time", (
+  /* Log time by hand, or edit an existing session when one is passed in. */
+  function addManual(existing) {
+    const cur = existing || { subject: S.state.subjects[0], minutes: 60, date: S.todayStr(), note: "" };
+    const subjects = S.state.subjects.indexOf(cur.subject) === -1 ? S.state.subjects.concat(cur.subject) : S.state.subjects;
+    openModal(existing ? "Edit session" : "Log study time", (
       '<label>Subject<select id="m-subject">' +
-        S.state.subjects.map((s) => '<option>' + esc(s) + "</option>").join("") +
+        subjects.map((s) => "<option" + (s === cur.subject ? " selected" : "") + ">" + esc(s) + "</option>").join("") +
       "</select></label>" +
       '<div class="row">' +
-        '<label>Hours<input id="m-h" type="number" min="0" max="24" value="1"></label>' +
-        '<label>Minutes<input id="m-m" type="number" min="0" max="59" value="0"></label>' +
+        '<label>Hours<input id="m-h" type="number" min="0" max="24" value="' + Math.floor(cur.minutes / 60) + '"></label>' +
+        '<label>Minutes<input id="m-m" type="number" min="0" max="59" value="' + (cur.minutes % 60) + '"></label>' +
       "</div>" +
-      '<label>Date<input id="m-date" type="date" value="' + S.todayStr() + '"></label>' +
-      '<label>Note (optional)<input id="m-note" type="text" placeholder="e.g. finished chapter 4"></label>'
+      '<label>Date<input id="m-date" type="date" value="' + esc(cur.date) + '"></label>' +
+      '<label>Note (optional)<input id="m-note" type="text" placeholder="e.g. finished chapter 4" value="' + esc(cur.note) + '"></label>'
     ),
     '<button class="btn ghost" data-close>Cancel</button><button class="btn" id="m-save">Save</button>');
     $("#m-save").onclick = () => {
       const mins = (parseInt($("#m-h").value, 10) || 0) * 60 + (parseInt($("#m-m").value, 10) || 0);
       if (mins <= 0) { toast("Enter some time first."); return; }
-      S.state.sessions.push({
-        id: S.uid(), date: $("#m-date").value || S.todayStr(),
+      const fields = {
+        date: $("#m-date").value || S.todayStr(),
         subject: $("#m-subject").value, minutes: mins,
-        note: $("#m-note").value.trim(), ts: Date.now(),
-      });
+        note: $("#m-note").value.trim(),
+      };
+      if (existing) Object.assign(existing, fields);
+      else S.state.sessions.push(Object.assign({ id: S.uid(), ts: Date.now() }, fields));
       S.save();
       closeModal();
       renderTimer();
       renderDashboard();
-      toast("Logged " + S.fmtHM(mins) + " 🌟", "ok");
+      toast(existing ? "Session updated." : "Logged " + S.fmtHM(mins) + " 🌟", "ok");
     };
   }
 
@@ -267,12 +269,13 @@ window.SG = window.SG || {};
     const list = S.state.sessions.slice().sort((a, b) => b.ts - a.ts).slice(0, 25);
     $("#session-list").innerHTML = list.length
       ? list.map((s) => (
-          '<div class="session-row" data-id="' + s.id + '">' +
+          '<div class="session-row" data-id="' + esc(s.id) + '">' +
             '<span class="dot"></span>' +
             '<div class="session-main"><b>' + esc(s.subject) + "</b>" +
-              '<small>' + S.humanDate(s.date) + (s.note ? " · " + esc(s.note) : "") + "</small></div>" +
+              '<small>' + esc(S.humanDate(s.date)) + (s.note ? " · " + esc(s.note) : "") + "</small></div>" +
             '<span class="session-mins">' + S.fmtHM(s.minutes) + "</span>" +
-            '<button class="icon-btn del" title="Delete" data-del="' + s.id + '">✕</button>' +
+            '<button class="icon-btn" title="Edit" aria-label="Edit session" data-edit="' + esc(s.id) + '">✎</button>' +
+            '<button class="icon-btn del" title="Delete" data-del="' + esc(s.id) + '">✕</button>' +
           "</div>"
         )).join("")
       : '<p class="empty">No sessions yet. Start the timer above! ⏱️</p>';
@@ -282,6 +285,12 @@ window.SG = window.SG || {};
         const id = b.getAttribute("data-del");
         S.state.sessions = S.state.sessions.filter((x) => x.id !== id);
         S.save(); renderTimer(); renderDashboard();
+      };
+    });
+    $$("#session-list [data-edit]").forEach((b) => {
+      b.onclick = () => {
+        const s = S.state.sessions.find((x) => x.id === b.getAttribute("data-edit"));
+        if (s) addManual(s);
       };
     });
   }
@@ -358,42 +367,55 @@ window.SG = window.SG || {};
             '<div class="up-date"><b>' + S.parseDate(e.date).getDate() + "</b><small>" +
               S.parseDate(e.date).toLocaleDateString(undefined, { month: "short" }) + "</small></div>" +
             '<div class="up-body"><b>' + esc(e.title) + "</b><small>" +
-              (e.time ? e.time + " · " : "") + S.humanDate(e.date) + "</small></div>" +
+              (e.time ? esc(e.time) + " · " : "") + esc(S.humanDate(e.date)) + "</small></div>" +
             (e.gcalId ? '<span class="chip gcal">G</span>' : "") +
           "</div>"
         )).join("")
       : '<p class="empty">No upcoming plans yet.</p>';
   }
 
-  function openDay(ds) {
+  function openDay(ds, editId) {
     const evts = S.state.events.filter((e) => e.date === ds)
       .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
     const listHTML = evts.length
       ? evts.map((e) => (
-          '<div class="day-evt" data-id="' + e.id + '">' +
+          '<div class="day-evt" data-id="' + esc(e.id) + '">' +
             '<div><b>' + (e.time ? esc(e.time) + " " : "") + esc(e.title) + "</b>" +
               (e.note ? "<small>" + esc(e.note) + "</small>" : "") +
               (e.gcalId ? '<small class="synced-txt">✓ on Google Calendar</small>' : "") + "</div>" +
-            '<button class="icon-btn del" data-del="' + e.id + '">✕</button>' +
+            '<button class="icon-btn" title="Edit" aria-label="Edit plan" data-edit="' + esc(e.id) + '">✎</button>' +
+            '<button class="icon-btn del" data-del="' + esc(e.id) + '">✕</button>' +
           "</div>"
         )).join("")
       : '<p class="empty">Nothing planned. Add something below 👇</p>';
 
+    const editing = editId ? S.state.events.find((x) => x.id === editId) : null;
+    const f = editing || { title: "", time: "", endTime: "", note: "" };
+    const syncBox = editing && editing.gcalId
+      ? '<p class="hint">' + (SG.gcal.connected()
+          ? "Changes to the title and time also update the Google Calendar event."
+          : "This plan is on Google Calendar. Connect Google to update it there too, or changes stay in this browser only.") + "</p>"
+      : '<label class="check"><input type="checkbox" id="e-gcal" ' +
+          (SG.gcal.connected() ? "checked" : "") + '> Also add to Google Calendar' +
+          (SG.gcal.connected() ? "" : ' <small>(connect below)</small>') + "</label>";
+
     openModal("📅 " + S.humanDate(ds), (
       '<div class="day-evts">' + listHTML + "</div>" +
       '<hr class="soft">' +
-      '<h4 class="mini-h">Add a plan</h4>' +
-      '<label>Title<input id="e-title" type="text" placeholder="e.g. Revise biology"></label>' +
+      '<h4 class="mini-h">' + (editing ? "Edit plan" : "Add a plan") + "</h4>" +
+      '<label>Title<input id="e-title" type="text" placeholder="e.g. Revise biology" value="' + esc(f.title) + '"></label>' +
+      (editing ? '<label>Date<input id="e-date" type="date" value="' + esc(editing.date) + '"></label>' : "") +
       '<div class="row">' +
-        '<label>Start<input id="e-time" type="time"></label>' +
-        '<label>End<input id="e-end" type="time"></label>' +
+        '<label>Start<input id="e-time" type="time" value="' + esc(f.time) + '"></label>' +
+        '<label>End<input id="e-end" type="time" value="' + esc(f.endTime) + '"></label>' +
       "</div>" +
-      '<label>Notes<input id="e-note" type="text" placeholder="optional"></label>' +
-      '<label class="check"><input type="checkbox" id="e-gcal" ' +
-        (SG.gcal.connected() ? "checked" : "") + '> Also add to Google Calendar' +
-        (SG.gcal.connected() ? "" : ' <small>(connect below)</small>') + "</label>"
+      '<label>Notes<input id="e-note" type="text" placeholder="optional" value="' + esc(f.note) + '"></label>' +
+      syncBox
     ),
-    '<button class="btn ghost" data-close>Close</button><button class="btn" id="e-save">Add plan</button>');
+    (editing ? '<button class="btn ghost" id="e-cancel">Cancel edit</button>' : '<button class="btn ghost" data-close>Close</button>') +
+      '<button class="btn" id="e-save">' + (editing ? "Save changes" : "Add plan") + "</button>");
+
+    const refresh = (day) => { openDay(day); renderCalendar(); renderDashboard(); };
 
     $$("#modal-body [data-del]").forEach((b) => {
       b.onclick = async () => {
@@ -404,22 +426,33 @@ window.SG = window.SG || {};
         }
         S.state.events = S.state.events.filter((x) => x.id !== id);
         S.save();
-        openDay(ds);
-        renderCalendar();
-        renderDashboard();
+        refresh(ds);
       };
     });
+    $$("#modal-body [data-edit]").forEach((b) => {
+      b.onclick = () => openDay(ds, b.getAttribute("data-edit"));
+    });
+    if ($("#e-cancel")) $("#e-cancel").onclick = () => openDay(ds);
 
     $("#e-save").onclick = async () => {
       const title = $("#e-title").value.trim();
       if (!title) { toast("Give your plan a title."); return; }
-      const evt = {
-        id: S.uid(), date: ds, title,
-        time: $("#e-time").value, endTime: $("#e-end").value,
-        note: $("#e-note").value.trim(), gcalId: null,
+      const fields = {
+        title, time: $("#e-time").value, endTime: $("#e-end").value,
+        note: $("#e-note").value.trim(),
+        date: editing ? ($("#e-date").value || editing.date) : ds,
       };
-      const wantSync = $("#e-gcal").checked;
-      if (wantSync && SG.gcal.connected()) {
+      const evt = editing ? Object.assign(editing, fields) : Object.assign({ id: S.uid(), gcalId: null }, fields);
+      const wantSync = !!($("#e-gcal") && $("#e-gcal").checked);
+
+      if (editing && evt.gcalId) {
+        if (SG.gcal.connected()) {
+          try { await SG.gcal.updateEvent(evt.gcalId, evt); toast("Plan and Google event updated.", "ok"); }
+          catch (err) { toast("Saved here, Google update failed: " + err.message, "warn"); }
+        } else {
+          toast("Saved in this browser only. Connect Google to update the calendar event.", "warn");
+        }
+      } else if (wantSync && SG.gcal.connected()) {
         try {
           const res = await SG.gcal.pushEvent(evt);
           evt.gcalId = res.id;
@@ -430,13 +463,11 @@ window.SG = window.SG || {};
       } else if (wantSync && !SG.gcal.connected()) {
         toast("Saved locally. Connect Google to sync.", "warn");
       } else {
-        toast("Plan added 🗓️", "ok");
+        toast(editing ? "Plan updated." : "Plan added 🗓️", "ok");
       }
-      S.state.events.push(evt);
+      if (!editing) S.state.events.push(evt);
       S.save();
-      openDay(ds);
-      renderCalendar();
-      renderDashboard();
+      refresh(evt.date);
     };
   }
 
@@ -524,9 +555,9 @@ window.SG = window.SG || {};
           (items.length
             ? items.map((b) => (
                 '<label class="bucket-item' + (b.done ? " done" : "") + '">' +
-                  '<input type="checkbox" data-toggle="' + b.id + '"' + (b.done ? " checked" : "") + ">" +
+                  '<input type="checkbox" data-toggle="' + esc(b.id) + '"' + (b.done ? " checked" : "") + ">" +
                   "<span>" + esc(b.text) + "</span>" +
-                  '<button class="icon-btn del" data-del="' + b.id + '">✕</button>' +
+                  '<button class="icon-btn del" data-del="' + esc(b.id) + '">✕</button>' +
                 "</label>"
               )).join("")
             : '<p class="empty small">Nothing here yet.</p>') +
@@ -570,14 +601,14 @@ window.SG = window.SG || {};
       ? S.state.goals.map((g) => {
           const p = g.target ? Math.min(100, (g.current / g.target) * 100) : 0;
           return (
-            '<div class="goal-card" data-id="' + g.id + '">' +
-              '<button class="icon-btn del corner" data-del="' + g.id + '">✕</button>' +
+            '<div class="goal-card" data-id="' + esc(g.id) + '">' +
+              '<button class="icon-btn del corner" data-del="' + esc(g.id) + '">✕</button>' +
               ring(p, "", "") +
               '<h4>' + esc(g.title) + "</h4>" +
               '<p class="goal-nums">' + esc(g.current) + " / " + esc(g.target) + " " + esc(g.unit || "") + "</p>" +
               '<div class="goal-actions">' +
-                '<button class="btn tiny ghost" data-dec="' + g.id + '">−</button>' +
-                '<button class="btn tiny" data-inc="' + g.id + '">+ progress</button>' +
+                '<button class="btn tiny ghost" data-dec="' + esc(g.id) + '">−</button>' +
+                '<button class="btn tiny" data-inc="' + esc(g.id) + '">+ progress</button>' +
               "</div>" +
             "</div>"
           );
@@ -670,7 +701,10 @@ window.SG = window.SG || {};
         '<button class="btn ghost tiny" id="set-export">⬇ Export</button>' +
         '<button class="btn ghost tiny" id="set-import">⬆ Import</button>' +
         '<button class="btn ghost tiny danger" id="set-reset">Reset all</button>' +
-      "</div>"
+      "</div>" +
+      (S.hasImportBackup()
+        ? '<p class="hint"><button class="link-btn" id="set-undo">Undo last import</button></p>'
+        : "")
     ),
     '<button class="btn ghost" data-close>Cancel</button><button class="btn" id="set-save">Save</button>');
 
@@ -698,20 +732,53 @@ window.SG = window.SG || {};
       inp.type = "file"; inp.accept = "application/json";
       inp.onchange = () => {
         const f = inp.files[0]; if (!f) return;
+        if (f.size > 10 * 1024 * 1024) { toast("That file is too big to be a Studygram backup.", "warn"); return; }
         const rd = new FileReader();
         rd.onload = () => {
-          try { S.importData(rd.result); closeModal(); renderAll(); toast("Data imported ✓", "ok"); }
-          catch (e) { toast("Invalid backup file.", "warn"); }
+          let checked;
+          try { checked = S.parseImport(rd.result); }
+          catch (e) { toast(e.message || "Invalid backup file.", "warn"); return; }
+          confirmImport(checked);
         };
         rd.readAsText(f);
       };
       inp.click();
     };
+    if ($("#set-undo")) {
+      $("#set-undo").onclick = () => {
+        try {
+          if (S.undoImport()) { closeModal(); applyTheme(S.state.profile.theme || "light"); renderAll(); toast("Last import undone.", "ok"); }
+        } catch (e) { toast("Could not read the saved backup.", "warn"); }
+      };
+    }
     $("#set-reset").onclick = () => {
       openModal("Reset everything?",
         '<p>This permanently clears all your sessions, plans, goals and bucket list in this browser. This cannot be undone.</p>',
         '<button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="set-reset2">Yes, reset</button>');
       $("#set-reset2").onclick = () => { S.resetAll(); closeModal(); renderAll(); toast("Everything reset."); };
+    };
+  }
+
+  function confirmImport(checked) {
+    const names = { sessions: "Sessions", events: "Plans", bucket: "Bucket list", goals: "Goals" };
+    const rows = Object.keys(checked.counts).map((k) => {
+      const c = checked.counts[k];
+      return "<li>" + names[k] + ": " + c.imported + " to import" +
+        (c.skipped ? ", " + c.skipped + " skipped (missing or invalid fields)" : "") + "</li>";
+    }).join("");
+    openModal("Replace your data?", (
+      "<p>This replaces what is in this browser with the backup file.</p>" +
+      (rows ? '<ul class="import-summary">' + rows + "</ul>" : "") +
+      '<p class="hint">Your current data is kept so you can undo this once from Settings.</p>'
+    ),
+    '<button class="btn ghost" data-close>Cancel</button><button class="btn" id="imp-go">Replace</button>');
+    $("#imp-go").onclick = () => {
+      try { S.applyImport(checked); }
+      catch (e) { toast(e.message || "Import failed.", "warn"); return; }
+      closeModal();
+      applyTheme(S.state.profile.theme || "light");
+      renderAll();
+      toast("Data imported.", "ok");
     };
   }
 
@@ -752,7 +819,7 @@ window.SG = window.SG || {};
 
     $("#timer-start").onclick = startTimer;
     $("#timer-stop").onclick = stopTimer;
-    $("#timer-manual").onclick = addManual;
+    $("#timer-manual").onclick = () => addManual();
 
     $("#cal-prev").onclick = () => { calCursor.setMonth(calCursor.getMonth() - 1); renderCalendar(); };
     $("#cal-next").onclick = () => { calCursor.setMonth(calCursor.getMonth() + 1); renderCalendar(); };
