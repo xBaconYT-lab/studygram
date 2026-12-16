@@ -264,12 +264,12 @@ window.SG = window.SG || {};
     const list = S.state.sessions.slice().sort((a, b) => b.ts - a.ts).slice(0, 25);
     $("#session-list").innerHTML = list.length
       ? list.map((s) => (
-          '<div class="session-row" data-id="' + s.id + '">' +
+          '<div class="session-row" data-id="' + esc(s.id) + '">' +
             '<span class="dot"></span>' +
             '<div class="session-main"><b>' + esc(s.subject) + "</b>" +
-              '<small>' + S.humanDate(s.date) + (s.note ? " · " + esc(s.note) : "") + "</small></div>" +
+              '<small>' + esc(S.humanDate(s.date)) + (s.note ? " · " + esc(s.note) : "") + "</small></div>" +
             '<span class="session-mins">' + S.fmtHM(s.minutes) + "</span>" +
-            '<button class="icon-btn del" title="Delete" data-del="' + s.id + '">✕</button>' +
+            '<button class="icon-btn del" title="Delete" data-del="' + esc(s.id) + '">✕</button>' +
           "</div>"
         )).join("")
       : '<p class="empty">No sessions yet. Start the timer above! ⏱️</p>';
@@ -355,7 +355,7 @@ window.SG = window.SG || {};
             '<div class="up-date"><b>' + S.parseDate(e.date).getDate() + "</b><small>" +
               S.parseDate(e.date).toLocaleDateString(undefined, { month: "short" }) + "</small></div>" +
             '<div class="up-body"><b>' + esc(e.title) + "</b><small>" +
-              (e.time ? e.time + " · " : "") + S.humanDate(e.date) + "</small></div>" +
+              (e.time ? esc(e.time) + " · " : "") + esc(S.humanDate(e.date)) + "</small></div>" +
             (e.gcalId ? '<span class="chip gcal">G</span>' : "") +
           "</div>"
         )).join("")
@@ -367,11 +367,11 @@ window.SG = window.SG || {};
       .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
     const listHTML = evts.length
       ? evts.map((e) => (
-          '<div class="day-evt" data-id="' + e.id + '">' +
+          '<div class="day-evt" data-id="' + esc(e.id) + '">' +
             '<div><b>' + (e.time ? esc(e.time) + " " : "") + esc(e.title) + "</b>" +
               (e.note ? "<small>" + esc(e.note) + "</small>" : "") +
               (e.gcalId ? '<small class="synced-txt">✓ on Google Calendar</small>' : "") + "</div>" +
-            '<button class="icon-btn del" data-del="' + e.id + '">✕</button>' +
+            '<button class="icon-btn del" data-del="' + esc(e.id) + '">✕</button>' +
           "</div>"
         )).join("")
       : '<p class="empty">Nothing planned. Add something below 👇</p>';
@@ -521,9 +521,9 @@ window.SG = window.SG || {};
           (items.length
             ? items.map((b) => (
                 '<label class="bucket-item' + (b.done ? " done" : "") + '">' +
-                  '<input type="checkbox" data-toggle="' + b.id + '"' + (b.done ? " checked" : "") + ">" +
+                  '<input type="checkbox" data-toggle="' + esc(b.id) + '"' + (b.done ? " checked" : "") + ">" +
                   "<span>" + esc(b.text) + "</span>" +
-                  '<button class="icon-btn del" data-del="' + b.id + '">✕</button>' +
+                  '<button class="icon-btn del" data-del="' + esc(b.id) + '">✕</button>' +
                 "</label>"
               )).join("")
             : '<p class="empty small">Nothing here yet.</p>') +
@@ -567,14 +567,14 @@ window.SG = window.SG || {};
       ? S.state.goals.map((g) => {
           const p = g.target ? Math.min(100, (g.current / g.target) * 100) : 0;
           return (
-            '<div class="goal-card" data-id="' + g.id + '">' +
-              '<button class="icon-btn del corner" data-del="' + g.id + '">✕</button>' +
+            '<div class="goal-card" data-id="' + esc(g.id) + '">' +
+              '<button class="icon-btn del corner" data-del="' + esc(g.id) + '">✕</button>' +
               ring(p, "", "") +
               '<h4>' + esc(g.title) + "</h4>" +
               '<p class="goal-nums">' + esc(g.current) + " / " + esc(g.target) + " " + esc(g.unit || "") + "</p>" +
               '<div class="goal-actions">' +
-                '<button class="btn tiny ghost" data-dec="' + g.id + '">−</button>' +
-                '<button class="btn tiny" data-inc="' + g.id + '">+ progress</button>' +
+                '<button class="btn tiny ghost" data-dec="' + esc(g.id) + '">−</button>' +
+                '<button class="btn tiny" data-inc="' + esc(g.id) + '">+ progress</button>' +
               "</div>" +
             "</div>"
           );
