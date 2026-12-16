@@ -153,6 +153,18 @@ window.SG = window.SG || {};
     return resp.result; // has .id, .htmlLink
   }
 
+  async function updateEvent(gcalId, evt) {
+    if (!connected()) throw new Error("Not connected to Google Calendar.");
+    const times = toDateTimes(evt);
+    // Only title and time are sent. The description is left alone so events imported from Google keep their text.
+    const resp = await window.gapi.client.calendar.events.patch({
+      calendarId: "primary",
+      eventId: gcalId,
+      resource: { summary: evt.title, start: times.start, end: times.end },
+    });
+    return resp.result;
+  }
+
   async function deleteEvent(gcalId) {
     if (!connected() || !gcalId) return;
     try {
@@ -197,7 +209,7 @@ window.SG = window.SG || {};
 
   SG.gcal = {
     configured, connected, connect, disconnect,
-    pushEvent, deleteEvent, pullUpcoming, setOnChange,
+    pushEvent, updateEvent, deleteEvent, pullUpcoming, setOnChange,
     toDateTimes, fromGoogle,
   };
 })(window.SG);

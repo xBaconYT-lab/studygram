@@ -231,32 +231,37 @@ window.SG = window.SG || {};
     renderDashboard();
   }
 
-  function addManual() {
-    openModal("Log study time", (
+  /* Log time by hand, or edit an existing session when one is passed in. */
+  function addManual(existing) {
+    const cur = existing || { subject: S.state.subjects[0], minutes: 60, date: S.todayStr(), note: "" };
+    const subjects = S.state.subjects.indexOf(cur.subject) === -1 ? S.state.subjects.concat(cur.subject) : S.state.subjects;
+    openModal(existing ? "Edit session" : "Log study time", (
       '<label>Subject<select id="m-subject">' +
-        S.state.subjects.map((s) => '<option>' + esc(s) + "</option>").join("") +
+        subjects.map((s) => "<option" + (s === cur.subject ? " selected" : "") + ">" + esc(s) + "</option>").join("") +
       "</select></label>" +
       '<div class="row">' +
-        '<label>Hours<input id="m-h" type="number" min="0" max="24" value="1"></label>' +
-        '<label>Minutes<input id="m-m" type="number" min="0" max="59" value="0"></label>' +
+        '<label>Hours<input id="m-h" type="number" min="0" max="24" value="' + Math.floor(cur.minutes / 60) + '"></label>' +
+        '<label>Minutes<input id="m-m" type="number" min="0" max="59" value="' + (cur.minutes % 60) + '"></label>' +
       "</div>" +
-      '<label>Date<input id="m-date" type="date" value="' + S.todayStr() + '"></label>' +
-      '<label>Note (optional)<input id="m-note" type="text" placeholder="e.g. finished chapter 4"></label>'
+      '<label>Date<input id="m-date" type="date" value="' + esc(cur.date) + '"></label>' +
+      '<label>Note (optional)<input id="m-note" type="text" placeholder="e.g. finished chapter 4" value="' + esc(cur.note) + '"></label>'
     ),
     '<button class="btn ghost" data-close>Cancel</button><button class="btn" id="m-save">Save</button>');
     $("#m-save").onclick = () => {
       const mins = (parseInt($("#m-h").value, 10) || 0) * 60 + (parseInt($("#m-m").value, 10) || 0);
       if (mins <= 0) { toast("Enter some time first."); return; }
-      S.state.sessions.push({
-        id: S.uid(), date: $("#m-date").value || S.todayStr(),
+      const fields = {
+        date: $("#m-date").value || S.todayStr(),
         subject: $("#m-subject").value, minutes: mins,
-        note: $("#m-note").value.trim(), ts: Date.now(),
-      });
+        note: $("#m-note").value.trim(),
+      };
+      if (existing) Object.assign(existing, fields);
+      else S.state.sessions.push(Object.assign({ id: S.uid(), ts: Date.now() }, fields));
       S.save();
       closeModal();
       renderTimer();
       renderDashboard();
-      toast("Logged " + S.fmtHM(mins) + " 🌟", "ok");
+      toast(existing ? "Session updated." : "Logged " + S.fmtHM(mins) + " 🌟", "ok");
     };
   }
 
@@ -269,6 +274,7 @@ window.SG = window.SG || {};
             '<div class="session-main"><b>' + esc(s.subject) + "</b>" +
               '<small>' + esc(S.humanDate(s.date)) + (s.note ? " · " + esc(s.note) : "") + "</small></div>" +
             '<span class="session-mins">' + S.fmtHM(s.minutes) + "</span>" +
+            '<button class="icon-btn" title="Edit" aria-label="Edit session" data-edit="' + esc(s.id) + '">✎</button>' +
             '<button class="icon-btn del" title="Delete" data-del="' + esc(s.id) + '">✕</button>' +
           "</div>"
         )).join("")
@@ -279,6 +285,12 @@ window.SG = window.SG || {};
         const id = b.getAttribute("data-del");
         S.state.sessions = S.state.sessions.filter((x) => x.id !== id);
         S.save(); renderTimer(); renderDashboard();
+      };
+    });
+    $$("#session-list [data-edit]").forEach((b) => {
+      b.onclick = () => {
+        const s = S.state.sessions.find((x) => x.id === b.getAttribute("data-edit"));
+        if (s) addManual(s);
       };
     });
   }
@@ -362,7 +374,7 @@ window.SG = window.SG || {};
       : '<p class="empty">No upcoming plans yet.</p>';
   }
 
-  function openDay(ds) {
+  function openDay(ds, editId) {
     const evts = S.state.events.filter((e) => e.date === ds)
       .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
     const listHTML = evts.length
@@ -371,26 +383,39 @@ window.SG = window.SG || {};
             '<div><b>' + (e.time ? esc(e.time) + " " : "") + esc(e.title) + "</b>" +
               (e.note ? "<small>" + esc(e.note) + "</small>" : "") +
               (e.gcalId ? '<small class="synced-txt">✓ on Google Calendar</small>' : "") + "</div>" +
+            '<button class="icon-btn" title="Edit" aria-label="Edit plan" data-edit="' + esc(e.id) + '">✎</button>' +
             '<button class="icon-btn del" data-del="' + esc(e.id) + '">✕</button>' +
           "</div>"
         )).join("")
       : '<p class="empty">Nothing planned. Add something below 👇</p>';
 
+    const editing = editId ? S.state.events.find((x) => x.id === editId) : null;
+    const f = editing || { title: "", time: "", endTime: "", note: "" };
+    const syncBox = editing && editing.gcalId
+      ? '<p class="hint">' + (SG.gcal.connected()
+          ? "Changes to the title and time also update the Google Calendar event."
+          : "This plan is on Google Calendar. Connect Google to update it there too, or changes stay in this browser only.") + "</p>"
+      : '<label class="check"><input type="checkbox" id="e-gcal" ' +
+          (SG.gcal.connected() ? "checked" : "") + '> Also add to Google Calendar' +
+          (SG.gcal.connected() ? "" : ' <small>(connect below)</small>') + "</label>";
+
     openModal("📅 " + S.humanDate(ds), (
       '<div class="day-evts">' + listHTML + "</div>" +
       '<hr class="soft">' +
-      '<h4 class="mini-h">Add a plan</h4>' +
-      '<label>Title<input id="e-title" type="text" placeholder="e.g. Revise biology"></label>' +
+      '<h4 class="mini-h">' + (editing ? "Edit plan" : "Add a plan") + "</h4>" +
+      '<label>Title<input id="e-title" type="text" placeholder="e.g. Revise biology" value="' + esc(f.title) + '"></label>' +
+      (editing ? '<label>Date<input id="e-date" type="date" value="' + esc(editing.date) + '"></label>' : "") +
       '<div class="row">' +
-        '<label>Start<input id="e-time" type="time"></label>' +
-        '<label>End<input id="e-end" type="time"></label>' +
+        '<label>Start<input id="e-time" type="time" value="' + esc(f.time) + '"></label>' +
+        '<label>End<input id="e-end" type="time" value="' + esc(f.endTime) + '"></label>' +
       "</div>" +
-      '<label>Notes<input id="e-note" type="text" placeholder="optional"></label>' +
-      '<label class="check"><input type="checkbox" id="e-gcal" ' +
-        (SG.gcal.connected() ? "checked" : "") + '> Also add to Google Calendar' +
-        (SG.gcal.connected() ? "" : ' <small>(connect below)</small>') + "</label>"
+      '<label>Notes<input id="e-note" type="text" placeholder="optional" value="' + esc(f.note) + '"></label>' +
+      syncBox
     ),
-    '<button class="btn ghost" data-close>Close</button><button class="btn" id="e-save">Add plan</button>');
+    (editing ? '<button class="btn ghost" id="e-cancel">Cancel edit</button>' : '<button class="btn ghost" data-close>Close</button>') +
+      '<button class="btn" id="e-save">' + (editing ? "Save changes" : "Add plan") + "</button>");
+
+    const refresh = (day) => { openDay(day); renderCalendar(); renderDashboard(); };
 
     $$("#modal-body [data-del]").forEach((b) => {
       b.onclick = async () => {
@@ -401,22 +426,33 @@ window.SG = window.SG || {};
         }
         S.state.events = S.state.events.filter((x) => x.id !== id);
         S.save();
-        openDay(ds);
-        renderCalendar();
-        renderDashboard();
+        refresh(ds);
       };
     });
+    $$("#modal-body [data-edit]").forEach((b) => {
+      b.onclick = () => openDay(ds, b.getAttribute("data-edit"));
+    });
+    if ($("#e-cancel")) $("#e-cancel").onclick = () => openDay(ds);
 
     $("#e-save").onclick = async () => {
       const title = $("#e-title").value.trim();
       if (!title) { toast("Give your plan a title."); return; }
-      const evt = {
-        id: S.uid(), date: ds, title,
-        time: $("#e-time").value, endTime: $("#e-end").value,
-        note: $("#e-note").value.trim(), gcalId: null,
+      const fields = {
+        title, time: $("#e-time").value, endTime: $("#e-end").value,
+        note: $("#e-note").value.trim(),
+        date: editing ? ($("#e-date").value || editing.date) : ds,
       };
-      const wantSync = $("#e-gcal").checked;
-      if (wantSync && SG.gcal.connected()) {
+      const evt = editing ? Object.assign(editing, fields) : Object.assign({ id: S.uid(), gcalId: null }, fields);
+      const wantSync = !!($("#e-gcal") && $("#e-gcal").checked);
+
+      if (editing && evt.gcalId) {
+        if (SG.gcal.connected()) {
+          try { await SG.gcal.updateEvent(evt.gcalId, evt); toast("Plan and Google event updated.", "ok"); }
+          catch (err) { toast("Saved here, Google update failed: " + err.message, "warn"); }
+        } else {
+          toast("Saved in this browser only. Connect Google to update the calendar event.", "warn");
+        }
+      } else if (wantSync && SG.gcal.connected()) {
         try {
           const res = await SG.gcal.pushEvent(evt);
           evt.gcalId = res.id;
@@ -427,13 +463,11 @@ window.SG = window.SG || {};
       } else if (wantSync && !SG.gcal.connected()) {
         toast("Saved locally. Connect Google to sync.", "warn");
       } else {
-        toast("Plan added 🗓️", "ok");
+        toast(editing ? "Plan updated." : "Plan added 🗓️", "ok");
       }
-      S.state.events.push(evt);
+      if (!editing) S.state.events.push(evt);
       S.save();
-      openDay(ds);
-      renderCalendar();
-      renderDashboard();
+      refresh(evt.date);
     };
   }
 
@@ -785,7 +819,7 @@ window.SG = window.SG || {};
 
     $("#timer-start").onclick = startTimer;
     $("#timer-stop").onclick = stopTimer;
-    $("#timer-manual").onclick = addManual;
+    $("#timer-manual").onclick = () => addManual();
 
     $("#cal-prev").onclick = () => { calCursor.setMonth(calCursor.getMonth() - 1); renderCalendar(); };
     $("#cal-next").onclick = () => { calCursor.setMonth(calCursor.getMonth() + 1); renderCalendar(); };
