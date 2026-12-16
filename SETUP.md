@@ -64,3 +64,16 @@ paste it into the app's ⚙️ **Settings**.
   stored; just click **Connect account** again. Your plans and everything else stay saved.
 - **Nothing syncs but no error** → make sure the Calendar API is **Enabled** (Step 2) and
   you clicked **Connect account** on the Calendar tab (green dot = connected).
+
+## Offline and installed use
+- The app itself works offline once it has been opened online one time. Google sync needs
+  a connection: connecting, pushing a plan and importing only work online.
+- After an update, the new version shows on the second load, because the service worker
+  serves the cached copy first and refreshes it in the background.
+
+## Content-Security-Policy
+`index.html` has a policy written in a comment near the top. It is not active yet. If you
+switch it on, it already allows the hosts this setup uses (`apis.google.com`,
+`accounts.google.com`, `www.googleapis.com`, `content.googleapis.com`,
+`oauth2.googleapis.com` and Google Fonts). After switching it on, connect, add a synced
+plan and import with the browser console open. Any blocked request shows up there.
