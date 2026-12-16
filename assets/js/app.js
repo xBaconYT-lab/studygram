@@ -944,5 +944,12 @@ window.SG = window.SG || {};
   }
 
   document.addEventListener("DOMContentLoaded", init);
+
+  // Offline support. Registered relative to the page so it works under a GitHub Pages subpath.
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch((e) => console.warn("[SG] service worker failed", e));
+    });
+  }
   SG.app = { showTab, toast };
 })(window.SG);
