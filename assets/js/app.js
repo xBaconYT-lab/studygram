@@ -10,6 +10,7 @@ window.SG = window.SG || {};
   const S = SG.store;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  const icon = (name) => '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
   const esc = (str) =>
     String(str == null ? "" : str).replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -295,8 +296,8 @@ window.SG = window.SG || {};
             '<div class="session-main"><b>' + esc(s.subject) + "</b>" +
               '<small>' + esc(S.humanDate(s.date)) + (s.note ? " · " + esc(s.note) : "") + "</small></div>" +
             '<span class="session-mins">' + S.fmtHM(s.minutes) + "</span>" +
-            '<button class="icon-btn" title="Edit" aria-label="Edit session" data-edit="' + esc(s.id) + '">✎</button>' +
-            '<button class="icon-btn del" title="Delete" data-del="' + esc(s.id) + '">✕</button>' +
+            '<button class="icon-btn" title="Edit" aria-label="Edit session" data-edit="' + esc(s.id) + '">' + icon("edit") + "</button>" +
+            '<button class="icon-btn del" title="Delete" aria-label="Delete session" data-del="' + esc(s.id) + '">' + icon("x") + "</button>" +
           "</div>"
         )).join("")
       : '<p class="empty">No sessions yet. Start the timer above! ⏱️</p>';
@@ -450,8 +451,8 @@ window.SG = window.SG || {};
             '<div><b>' + (e.time ? esc(e.time) + " " : "") + esc(e.title) + "</b>" +
               (e.note ? "<small>" + esc(e.note) + "</small>" : "") +
               (e.gcalId ? '<small class="synced-txt">✓ on Google Calendar</small>' : "") + "</div>" +
-            '<button class="icon-btn" title="Edit" aria-label="Edit plan" data-edit="' + esc(e.id) + '">✎</button>' +
-            '<button class="icon-btn del" data-del="' + esc(e.id) + '">✕</button>' +
+            '<button class="icon-btn" title="Edit" aria-label="Edit plan" data-edit="' + esc(e.id) + '">' + icon("edit") + "</button>" +
+            '<button class="icon-btn del" title="Delete" aria-label="Delete plan" data-del="' + esc(e.id) + '">' + icon("x") + "</button>" +
           "</div>"
         )).join("")
       : '<p class="empty">Nothing planned. Add something below 👇</p>';
@@ -624,7 +625,7 @@ window.SG = window.SG || {};
                 '<label class="bucket-item' + (b.done ? " done" : "") + '">' +
                   '<input type="checkbox" data-toggle="' + esc(b.id) + '"' + (b.done ? " checked" : "") + ">" +
                   "<span>" + esc(b.text) + "</span>" +
-                  '<button class="icon-btn del" data-del="' + esc(b.id) + '">✕</button>' +
+                  '<button class="icon-btn del" title="Delete" aria-label="Delete item" data-del="' + esc(b.id) + '">' + icon("x") + "</button>" +
                 "</label>"
               )).join("")
             : '<p class="empty small">Nothing here yet.</p>') +
@@ -669,7 +670,7 @@ window.SG = window.SG || {};
           const p = g.target ? Math.min(100, (g.current / g.target) * 100) : 0;
           return (
             '<div class="goal-card" data-id="' + esc(g.id) + '">' +
-              '<button class="icon-btn del corner" data-del="' + esc(g.id) + '">✕</button>' +
+              '<button class="icon-btn del corner" title="Delete" aria-label="Delete goal" data-del="' + esc(g.id) + '">' + icon("x") + "</button>" +
               ring(p, "", "", g.title + ": " + g.current + " of " + g.target + " " + (g.unit || "") + ", " + Math.round(p) + "%") +
               '<h4>' + esc(g.title) + "</h4>" +
               '<p class="goal-nums">' + esc(g.current) + " / " + esc(g.target) + " " + esc(g.unit || "") + "</p>" +
@@ -860,7 +861,7 @@ window.SG = window.SG || {};
     S.save();
     const btn = $("#theme-toggle");
     if (btn) {
-      btn.textContent = t === "dark" ? "☀️" : "🌙";
+      btn.innerHTML = icon(t === "dark" ? "sun" : "moon");
       btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
     }
   }
