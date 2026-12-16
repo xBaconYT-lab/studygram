@@ -318,17 +318,58 @@ window.SG = window.SG || {};
 
   function renderSubjectBreakdown() {
     const totals = S.subjectTotals();
+    const targets = S.state.subjectTargets || {};
+    const week = S.weekBySubject();
+    // Subjects with a target show even before they have any time logged
+    Object.keys(targets).forEach((k) => { if (!totals.some((t) => t.subject === k)) totals.push({ subject: k, minutes: 0 }); });
     const grand = totals.reduce((a, t) => a + t.minutes, 0) || 1;
     $("#subject-breakdown").innerHTML = totals.length
-      ? totals.map((t, i) => (
-          '<div class="subj-row">' +
-            '<span class="subj-name">' + esc(t.subject) + "</span>" +
-            '<div class="progress"><div class="progress-fill c' + (i % 6) + '" style="width:' +
-              ((t.minutes / grand) * 100).toFixed(0) + '%"></div></div>' +
-            '<span class="subj-min">' + S.fmtHM(t.minutes) + "</span>" +
-          "</div>"
-        )).join("")
+      ? totals.map((t, i) => {
+          const goal = targets[t.subject];
+          const done = week[t.subject] || 0;
+          return (
+            '<div class="subj-row">' +
+              '<span class="subj-name">' + esc(t.subject) + "</span>" +
+              '<div class="progress"><div class="progress-fill c' + (i % 6) + '" style="width:' +
+                ((t.minutes / grand) * 100).toFixed(0) + '%"></div></div>' +
+              '<span class="subj-min">' + S.fmtHM(t.minutes) + "</span>" +
+            "</div>" +
+            (goal
+              ? '<div class="subj-week">' +
+                  '<div class="progress" role="img" aria-label="' + esc(t.subject + " last 7 days: " + S.fmtHM(done) + " of " + S.fmtHM(goal)) + '">' +
+                    '<div class="progress-fill c' + (i % 6) + '" style="width:' + Math.min(100, (done / goal) * 100).toFixed(0) + '%"></div></div>' +
+                  '<span class="subj-min">' + S.fmtHM(done) + " / " + S.fmtHM(goal) + "</span>" +
+                "</div>"
+              : "")
+          );
+        }).join("") +
+        (Object.keys(targets).length ? '<p class="hint">Bars with a target show the last 7 days.</p>' : "")
       : '<p class="empty">Log some sessions to see your subject breakdown.</p>';
+  }
+
+  function editSubjectTargets() {
+    const targets = S.state.subjectTargets || {};
+    const names = S.state.subjects.concat(Object.keys(targets).filter((k) => S.state.subjects.indexOf(k) === -1));
+    openModal("Weekly targets", (
+      '<p class="hint">Hours per subject over the last 7 days. Leave empty for no target.</p>' +
+      names.map((n, i) => (
+        '<label>' + esc(n) + '<input type="number" min="0" max="168" step="0.5" data-target="' + i + '" value="' +
+          (targets[n] ? +(targets[n] / 60).toFixed(2) : "") + '"></label>'
+      )).join("")
+    ),
+    '<button class="btn ghost" data-close>Cancel</button><button class="btn" id="tg-save">Save</button>');
+    $("#tg-save").onclick = () => {
+      const next = {};
+      $$("#modal-body [data-target]").forEach((inp) => {
+        const mins = Math.round((parseFloat(inp.value) || 0) * 60);
+        if (mins > 0) next[names[Number(inp.getAttribute("data-target"))]] = Math.min(mins, 10080);
+      });
+      S.state.subjectTargets = next;
+      S.save();
+      closeModal();
+      renderSubjectBreakdown();
+      toast("Targets saved.", "ok");
+    };
   }
 
   /* ============================================================= CALENDAR */
@@ -870,6 +911,7 @@ window.SG = window.SG || {};
     $("#bucket-input").addEventListener("keydown", (e) => { if (e.key === "Enter") addBucket(); });
 
     $("#goals-new").onclick = newGoal;
+    $("#subject-targets").onclick = editSubjectTargets;
 
     // modal close handlers
     $("#modal-backdrop").addEventListener("click", (e) => {

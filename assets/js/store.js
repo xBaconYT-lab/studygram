@@ -22,6 +22,7 @@ window.SG = window.SG || {};
     bucket: [],   // { id, text, category, done, ts }
     goals: [],    // { id, title, target, current, unit, ts }
     subjects: ["Math", "Science", "Languages", "Reading", "Coding", "Revision"],
+    subjectTargets: {}, // { subject: minutes per 7 days }, optional
     settings: { googleClientId: "" },
   };
 
@@ -37,6 +38,7 @@ window.SG = window.SG || {};
       Object.keys(parsed || {}).forEach((k) => { merged[k] = parsed[k]; });
       merged.profile = Object.assign(clone(defaults.profile), parsed.profile || {});
       merged.settings = Object.assign(clone(defaults.settings), parsed.settings || {});
+      if (!merged.subjectTargets || typeof merged.subjectTargets !== "object" || Array.isArray(merged.subjectTargets)) merged.subjectTargets = {};
       if (!Array.isArray(merged.subjects) || !merged.subjects.length) merged.subjects = clone(defaults.subjects);
       merged.version = VERSION; // version 1 had no field and needs no migration
       return merged;
@@ -133,6 +135,19 @@ window.SG = window.SG || {};
     return Object.entries(map)
       .map(([subject, minutes]) => ({ subject, minutes }))
       .sort((a, b) => b.minutes - a.minutes);
+  }
+
+  /* Minutes per subject over the same 7 days as last7(). */
+  function weekBySubject() {
+    const from = dateStr(addDays(new Date(), -6));
+    const to = todayStr();
+    const map = {};
+    state.sessions.forEach((s) => {
+      if (s.date < from || s.date > to) return;
+      const key = s.subject || "Other";
+      map[key] = (map[key] || 0) + (Number(s.minutes) || 0);
+    });
+    return map;
   }
 
   function fmtHM(mins) {
@@ -274,6 +289,15 @@ window.SG = window.SG || {};
         if (aff.length) data.profile.affirmations = aff;
       }
     }
+    if (parsed.subjectTargets !== undefined) {
+      const t = parsed.subjectTargets;
+      if (!t || typeof t !== "object" || Array.isArray(t)) throw new Error('"subjectTargets" should be an object.');
+      data.subjectTargets = {};
+      Object.keys(t).slice(0, 100).forEach((k) => {
+        const name = text(k, 80), mins = Number(t[k]);
+        if (name && Number.isFinite(mins) && mins > 0 && mins <= 10080) data.subjectTargets[name] = Math.round(mins);
+      });
+    }
     if (parsed.settings && typeof parsed.settings === "object") {
       data.settings = { googleClientId: text(parsed.settings.googleClientId, 300) };
     }
@@ -319,7 +343,7 @@ window.SG = window.SG || {};
   SG.store = {
     state, save, uid,
     dateStr, todayStr, parseDate, addDays, humanDate,
-    minutesOn, totalMinutes, last7, streak, subjectTotals, fmtHM,
+    minutesOn, totalMinutes, last7, streak, subjectTotals, weekBySubject, fmtHM,
     getTimer, setTimer, sessionFromTimer,
     exportData, sessionsCSV, parseImport, applyImport, importData, hasImportBackup, undoImport, resetAll,
   };
