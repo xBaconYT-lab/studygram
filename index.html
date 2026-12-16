@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Studygram ✨ — Study Tracker, Planner & Bucket List</title>
-  <meta name="description" content="A cozy studygram dashboard to track your study hours, plan on a calendar synced with Google Calendar, keep a bucket list, and chase your goals." />
+  <title>Studygram: study tracker and planner</title>
+  <meta name="description" content="Track study time, plan on a calendar with optional Google Calendar sync, and keep goals and a bucket list. Your data stays in your browser." />
   <meta name="theme-color" content="#b8a4e3" />
   <!--
     Content-Security-Policy, not switched on yet. The Google Calendar connect
@@ -58,7 +58,7 @@
       <div class="logo"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></div>
       <div>
         <h1>Studygram</h1>
-        <div class="tag">study · plan · glow up</div>
+        <div class="tag">study · plan · track</div>
       </div>
     </div>
     <button class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
@@ -79,7 +79,7 @@
     <section class="tab active" id="tab-dashboard" aria-labelledby="greet">
       <div class="hero">
         <h2 id="greet">Welcome</h2>
-        <p>Here's your study glow-up at a glance. Consistency &gt; perfection.</p>
+        <p>Today and the last 7 days at a glance.</p>
       </div>
 
       <div class="grid g-4 mb">
@@ -120,7 +120,7 @@
           <ul class="dash-bucket" id="dash-bucket"></ul>
         </div>
         <div class="card center-col">
-          <div class="card-head"><h3>Daily motivation</h3></div>
+          <div class="card-head"><h3>Quote of the day</h3></div>
           <p class="quote" id="dash-quote"></p>
         </div>
       </div>
@@ -185,12 +185,12 @@
 
     <!-- =========================================================== BUCKET -->
     <section class="tab" id="tab-bucket" aria-labelledby="h-bucket">
-      <div class="hero"><h2 id="h-bucket">Bucket List</h2><p>Dream big. Every check-off is proof you're becoming that person.</p></div>
+      <div class="hero"><h2 id="h-bucket">Bucket List</h2><p>Things you want to do, grouped by category.</p></div>
 
       <div class="card">
         <div class="bucket-progress" id="bucket-progress"></div>
         <div class="bucket-add">
-          <input type="text" id="bucket-input" aria-label="New bucket list item" placeholder="Add a dream, e.g. Get a 4.0 GPA" />
+          <input type="text" id="bucket-input" aria-label="New bucket list item" placeholder="Add an item, e.g. Get a 4.0 GPA" />
           <select id="bucket-cat" aria-label="Category"></select>
           <button class="btn" id="bucket-add">Add</button>
         </div>
@@ -203,7 +203,7 @@
 
     <!-- ============================================================ GOALS -->
     <section class="tab" id="tab-goals" aria-labelledby="h-goals">
-      <div class="hero"><h2 id="h-goals">Goals &amp; Motivation</h2><p>Track measurable targets and feed your mind good things.</p></div>
+      <div class="hero"><h2 id="h-goals">Goals</h2><p>Targets you can count, with progress.</p></div>
 
       <div class="card">
         <div class="card-head"><h3>My goals</h3><button class="btn tiny" id="goals-new">New goal</button></div>
@@ -211,12 +211,12 @@
       </div>
 
       <div class="card mt">
-        <div class="card-head"><h3>Daily affirmations</h3></div>
+        <div class="card-head"><h3>Reminders</h3></div>
         <div id="affirmations"></div>
       </div>
     </section>
 
-    <div class="footer">Made with 💜 for your glow-up · Studygram · your data stays private in this browser</div>
+    <div class="footer">Studygram · your data stays in this browser</div>
   </main>
 
   <!-- ============================================================= MODAL -->
