@@ -134,3 +134,14 @@ test("undo restores the data from before the last import", () => {
 test("exports carry a version", () => {
   assert.equal(JSON.parse(S.exportData()).version, 2);
 });
+
+test("sessionsCSV quotes fields and defuses formulas", () => {
+  S.state.sessions.push(
+    { id: "a", date: "2026-12-02", subject: "Math", minutes: 30, note: 'ch 1, "hard"', ts: 2 },
+    { id: "b", date: "2026-12-01", subject: "=HYPERLINK(\"x\")", minutes: 15, note: "line1\nline2", ts: 1 },
+  );
+  assert.equal(S.sessionsCSV(),
+    "date,subject,minutes,note\r\n" +
+    "2026-12-01,\"'=HYPERLINK(\"\"x\"\")\",15,\"line1\nline2\"\r\n" +
+    "2026-12-02,Math,30,\"ch 1, \"\"hard\"\"\"\r\n");
+});

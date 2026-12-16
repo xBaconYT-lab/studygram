@@ -172,6 +172,19 @@ window.SG = window.SG || {};
   /* ---- export / import ---- */
   function exportData() { return JSON.stringify(state, null, 2); }
 
+  function csvCell(v) {
+    let t = String(v == null ? "" : v);
+    // A leading = + - @ makes spreadsheets run the cell as a formula
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+  function sessionsCSV() {
+    const rows = state.sessions.slice().sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
+    return ["date,subject,minutes,note"]
+      .concat(rows.map((s) => [s.date, s.subject, s.minutes, s.note].map(csvCell).join(",")))
+      .join("\r\n") + "\r\n";
+  }
+
   const MAX_ROWS = 20000; // per list, far above real use, stops a huge file freezing the page
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -308,7 +321,7 @@ window.SG = window.SG || {};
     dateStr, todayStr, parseDate, addDays, humanDate,
     minutesOn, totalMinutes, last7, streak, subjectTotals, fmtHM,
     getTimer, setTimer, sessionFromTimer,
-    exportData, parseImport, applyImport, importData, hasImportBackup, undoImport, resetAll,
+    exportData, sessionsCSV, parseImport, applyImport, importData, hasImportBackup, undoImport, resetAll,
   };
 })(window.SG);
 

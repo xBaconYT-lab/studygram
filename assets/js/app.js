@@ -725,6 +725,7 @@ window.SG = window.SG || {};
       '<p class="hint">Everything is stored privately in this browser. Back it up here.</p>' +
       '<div class="row">' +
         '<button class="btn ghost tiny" id="set-export">⬇ Export</button>' +
+        '<button class="btn ghost tiny" id="set-csv">⬇ Sessions CSV</button>' +
         '<button class="btn ghost tiny" id="set-import">⬆ Import</button>' +
         '<button class="btn ghost tiny danger" id="set-reset">Reset all</button>' +
       "</div>" +
@@ -746,13 +747,8 @@ window.SG = window.SG || {};
       renderAll();
       toast("Settings saved ✓", "ok");
     };
-    $("#set-export").onclick = () => {
-      const blob = new Blob([S.exportData()], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "studygram-backup-" + S.todayStr() + ".json";
-      a.click();
-    };
+    $("#set-export").onclick = () => download(S.exportData(), "application/json", "studygram-backup-" + S.todayStr() + ".json");
+    $("#set-csv").onclick = () => download(S.sessionsCSV(), "text/csv", "studygram-sessions-" + S.todayStr() + ".csv");
     $("#set-import").onclick = () => {
       const inp = document.createElement("input");
       inp.type = "file"; inp.accept = "application/json";
@@ -783,6 +779,14 @@ window.SG = window.SG || {};
         '<button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="set-reset2">Yes, reset</button>');
       $("#set-reset2").onclick = () => { S.resetAll(); closeModal(); renderAll(); toast("Everything reset."); };
     };
+  }
+
+  function download(text, type, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   function confirmImport(checked) {
