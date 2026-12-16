@@ -6,6 +6,24 @@
   <title>Studygram ✨ — Study Tracker, Planner & Bucket List</title>
   <meta name="description" content="A cozy studygram dashboard to track your study hours, plan on a calendar synced with Google Calendar, keep a bucket list, and chase your goals." />
   <meta name="theme-color" content="#b8a4e3" />
+  <!--
+    Content-Security-Policy, not switched on yet. The Google Calendar connect
+    flow needs a real OAuth Client ID to test, and a wrong policy would break
+    it silently. To turn it on, move this into a <meta http-equiv> tag, then
+    connect Google, push a plan and import, with the console open.
+
+    default-src 'self';
+    script-src 'self' https://apis.google.com https://accounts.google.com;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com;
+    font-src https://fonts.gstatic.com;
+    img-src 'self' data: https://*.googleusercontent.com;
+    connect-src 'self' https://www.googleapis.com https://content.googleapis.com https://accounts.google.com https://oauth2.googleapis.com;
+    frame-src https://accounts.google.com https://content.googleapis.com https://apis.google.com;
+    base-uri 'self'; form-action 'none'; object-src 'none'
+
+    'unsafe-inline' in style-src is for the bar and progress widths that the
+    app sets as style attributes, and for styles Google sign-in injects.
+  -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,7 +32,7 @@
 </head>
 <body>
   <!-- gradient def for progress rings -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <svg width="0" height="0" class="svg-defs" aria-hidden="true">
     <defs>
       <linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#b8a4e3" />
@@ -47,13 +65,13 @@
 
   <main>
     <!-- ======================================================= DASHBOARD -->
-    <section class="tab active" id="tab-dashboard">
+    <section class="tab active" id="tab-dashboard" aria-labelledby="greet">
       <div class="hero">
         <h2 id="greet">Welcome ✨</h2>
         <p>Here's your study glow-up at a glance. Consistency &gt; perfection.</p>
       </div>
 
-      <div class="grid g-4" style="margin-bottom:18px">
+      <div class="grid g-4 mb">
         <div class="card stat"><div class="emoji">⏳</div><div class="num" id="stat-today">0m</div><div class="cap">Today</div></div>
         <div class="card stat"><div class="emoji">🔥</div><div class="num" id="stat-streak">0 days</div><div class="cap">Streak</div></div>
         <div class="card stat"><div class="emoji">📆</div><div class="num" id="stat-week">0m</div><div class="cap">This week</div></div>
@@ -71,26 +89,26 @@
         </div>
       </div>
 
-      <div class="grid g-2" style="margin-top:18px">
+      <div class="grid g-2 mt">
         <div class="card">
           <div class="card-head"><h3>🗓️ Today's plans</h3>
-            <button class="btn tiny ghost" onclick="SG.app.showTab('calendar')">Open calendar</button></div>
+            <button class="btn tiny ghost" data-goto="calendar">Open calendar</button></div>
           <div id="dash-today-plans"></div>
         </div>
         <div class="card">
           <div class="card-head"><h3>🎯 Goals</h3>
-            <button class="btn tiny ghost" onclick="SG.app.showTab('goals')">All goals</button></div>
+            <button class="btn tiny ghost" data-goto="goals">All goals</button></div>
           <div id="dash-goals"></div>
         </div>
       </div>
 
-      <div class="grid g-2" style="margin-top:18px">
+      <div class="grid g-2 mt">
         <div class="card">
           <div class="card-head"><h3>🌟 Bucket list</h3>
-            <button class="btn tiny ghost" onclick="SG.app.showTab('bucket')">See all</button></div>
+            <button class="btn tiny ghost" data-goto="bucket">See all</button></div>
           <ul class="dash-bucket" id="dash-bucket"></ul>
         </div>
-        <div class="card" style="display:flex;flex-direction:column;justify-content:center">
+        <div class="card center-col">
           <div class="card-head"><h3>💬 Daily motivation</h3></div>
           <p class="quote" id="dash-quote"></p>
         </div>
@@ -98,16 +116,16 @@
     </section>
 
     <!-- =========================================================== TIMER -->
-    <section class="tab" id="tab-timer">
-      <div class="hero"><h2>⏱️ Study Timer</h2><p>Start the timer for a focus session, or log time you've already done.</p></div>
+    <section class="tab" id="tab-timer" aria-labelledby="h-timer">
+      <div class="hero"><h2 id="h-timer">⏱️ Study Timer</h2><p>Start the timer for a focus session, or log time you've already done.</p></div>
 
       <div class="card timer-hero">
-        <div class="timer-subject-wrap" style="justify-content:center">
-          <label style="margin:0">Subject
-            <select id="timer-subject" style="min-width:180px"></select>
+        <div class="timer-subject-wrap">
+          <label>Subject
+            <select id="timer-subject"></select>
           </label>
         </div>
-        <div class="timer-clock" id="timer-clock">00:00:00</div>
+        <div class="timer-clock" id="timer-clock" role="timer" aria-label="Elapsed time">00:00:00</div>
         <div class="timer-controls">
           <button class="btn" id="timer-start">▶ Start focus</button>
           <button class="btn danger hidden" id="timer-stop">■ Stop &amp; log</button>
@@ -115,7 +133,7 @@
         </div>
       </div>
 
-      <div class="grid g-2" style="margin-top:18px">
+      <div class="grid g-2 mt">
         <div class="card">
           <div class="card-head"><h3>📊 This week</h3></div>
           <div id="timer-week-chart"></div>
@@ -126,15 +144,15 @@
         </div>
       </div>
 
-      <div class="card" style="margin-top:18px">
+      <div class="card mt">
         <div class="card-head"><h3>🕑 Recent sessions</h3></div>
         <div id="session-list"></div>
       </div>
     </section>
 
     <!-- ========================================================= CALENDAR -->
-    <section class="tab" id="tab-calendar">
-      <div class="hero"><h2>🗓️ Calendar &amp; Planner</h2><p>Click any day to add a study plan. Sync it to your Google Calendar.</p></div>
+    <section class="tab" id="tab-calendar" aria-labelledby="h-calendar">
+      <div class="hero"><h2 id="h-calendar">🗓️ Calendar &amp; Planner</h2><p>Click any day to add a study plan. Sync it to your Google Calendar.</p></div>
 
       <div class="card">
         <div class="cal-toolbar">
@@ -148,40 +166,40 @@
         <div class="gcal-bar" id="gcal-status"></div>
       </div>
 
-      <div class="card" style="margin-top:18px">
+      <div class="card mt">
         <div class="card-head"><h3>📌 Upcoming plans</h3></div>
         <div id="upcoming-list"></div>
       </div>
     </section>
 
     <!-- =========================================================== BUCKET -->
-    <section class="tab" id="tab-bucket">
-      <div class="hero"><h2>🌟 Bucket List</h2><p>Dream big. Every check-off is proof you're becoming that person.</p></div>
+    <section class="tab" id="tab-bucket" aria-labelledby="h-bucket">
+      <div class="hero"><h2 id="h-bucket">🌟 Bucket List</h2><p>Dream big. Every check-off is proof you're becoming that person.</p></div>
 
       <div class="card">
         <div class="bucket-progress" id="bucket-progress"></div>
         <div class="bucket-add">
-          <input type="text" id="bucket-input" placeholder="Add a dream, e.g. Get a 4.0 GPA" />
-          <select id="bucket-cat" style="width:auto"></select>
+          <input type="text" id="bucket-input" aria-label="New bucket list item" placeholder="Add a dream, e.g. Get a 4.0 GPA" />
+          <select id="bucket-cat" aria-label="Category"></select>
           <button class="btn" id="bucket-add">＋ Add</button>
         </div>
       </div>
 
-      <div class="card" style="margin-top:18px">
+      <div class="card mt">
         <div id="bucket-groups"></div>
       </div>
     </section>
 
     <!-- ============================================================ GOALS -->
-    <section class="tab" id="tab-goals">
-      <div class="hero"><h2>🎯 Goals &amp; Motivation</h2><p>Track measurable targets and feed your mind good things.</p></div>
+    <section class="tab" id="tab-goals" aria-labelledby="h-goals">
+      <div class="hero"><h2 id="h-goals">🎯 Goals &amp; Motivation</h2><p>Track measurable targets and feed your mind good things.</p></div>
 
       <div class="card">
         <div class="card-head"><h3>🎯 My goals</h3><button class="btn tiny" id="goals-new">＋ New goal</button></div>
         <div class="grid g-3" id="goals-grid"></div>
       </div>
 
-      <div class="card" style="margin-top:18px">
+      <div class="card mt">
         <div class="card-head"><h3>💖 Daily affirmations</h3></div>
         <div id="affirmations"></div>
       </div>
@@ -199,7 +217,7 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="assets/js/store.js"></script>
   <script src="assets/js/gcal.js"></script>
