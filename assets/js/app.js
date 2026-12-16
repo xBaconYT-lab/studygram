@@ -27,16 +27,35 @@ window.SG = window.SG || {};
   }
 
   /* ---------------------------------------------------------------- modal */
+  let modalOpener = null;
+  // Keep keyboard and screen reader users inside the dialog while it is open.
+  function setPageInert(on) {
+    ["header.topbar", "nav.nav", "main"].forEach((sel) => { const el = $(sel); if (el) el.inert = on; });
+  }
+  function modalFocusables() {
+    return $$('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', $(".modal"))
+      .filter((el) => !el.disabled && el.offsetParent !== null);
+  }
   function openModal(title, bodyHTML, footerHTML) {
     const back = $("#modal-backdrop");
+    // A modal re-opened from inside itself keeps the original opener.
+    if (!back.classList.contains("show")) modalOpener = document.activeElement;
     $("#modal-title").textContent = title;
     $("#modal-body").innerHTML = bodyHTML;
     $("#modal-footer").innerHTML = footerHTML || "";
     back.classList.add("show");
-    const first = back.querySelector("input,textarea,select,button");
+    setPageInert(true);
+    const first = $("#modal-body").querySelector("input,textarea,select,button") || back.querySelector("button");
     if (first) setTimeout(() => first.focus(), 60);
   }
-  function closeModal() { $("#modal-backdrop").classList.remove("show"); }
+  function closeModal() {
+    const back = $("#modal-backdrop");
+    if (!back.classList.contains("show")) return;
+    back.classList.remove("show");
+    setPageInert(false);
+    if (modalOpener && document.contains(modalOpener)) modalOpener.focus();
+    modalOpener = null;
+  }
 
   /* --------------------------------------------------------------- quotes */
   const QUOTES = [
@@ -63,8 +82,9 @@ window.SG = window.SG || {};
     opts = opts || {};
     const max = Math.max(1, ...data.map((d) => d.value));
     const goal = opts.goal || 0;
+    const summary = data.map((d) => d.label + " " + S.fmtHM(d.value)).join(", ");
     return (
-      '<div class="bars">' +
+      '<div class="bars" role="img" aria-label="' + esc((opts.title || "Minutes per day") + ": " + summary) + '">' +
       data.map((d) => {
         const h = Math.round((d.value / max) * 100);
         const isGoal = goal && d.value >= goal;
@@ -83,12 +103,13 @@ window.SG = window.SG || {};
     );
   }
 
-  function ring(pct, label, sub) {
+  function ring(pct, label, sub, aria) {
     pct = Math.max(0, Math.min(100, Math.round(pct)));
     const r = 52, c = 2 * Math.PI * r;
     const off = c - (pct / 100) * c;
+    const desc = aria || ((label || "Progress") + ": " + pct + "%" + (sub ? ", " + sub : ""));
     return (
-      '<div class="ring">' +
+      '<div class="ring" role="img" aria-label="' + esc(desc) + '">' +
       '<svg viewBox="0 0 120 120">' +
         '<circle class="ring-bg" cx="60" cy="60" r="' + r + '"></circle>' +
         '<circle class="ring-fg" cx="60" cy="60" r="' + r + '" ' +
@@ -118,7 +139,7 @@ window.SG = window.SG || {};
     $("#today-ring").innerHTML = ring(pct, "Today's goal", S.fmtHM(todayMin) + " / " + S.fmtHM(goal));
 
     const wk = S.last7().map((d) => ({ label: d.label, value: d.minutes }));
-    $("#dash-week-chart").innerHTML = barChart(wk, { goal });
+    $("#dash-week-chart").innerHTML = barChart(wk, { goal, title: "Study time, last 7 days" });
 
     // today's plans
     const today = S.todayStr();
@@ -195,7 +216,7 @@ window.SG = window.SG || {};
     renderSubjectBreakdown();
     // weekly chart on timer tab too
     const wk = S.last7().map((d) => ({ label: d.label, value: d.minutes }));
-    $("#timer-week-chart").innerHTML = barChart(wk, { goal: S.state.profile.dailyGoalMinutes });
+    $("#timer-week-chart").innerHTML = barChart(wk, { goal: S.state.profile.dailyGoalMinutes, title: "Study time, last 7 days" });
   }
 
   function updateTimerDisplay() {
@@ -334,7 +355,9 @@ window.SG = window.SG || {};
         .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
       const isToday = ds === todayS;
       html +=
-        '<div class="cal-cell' + (isToday ? " today" : "") + '" data-date="' + ds + '">' +
+        '<div class="cal-cell' + (isToday ? " today" : "") + '" data-date="' + ds + '" role="button" tabindex="0"' +
+          ' aria-label="' + esc(S.humanDate(ds) + (evts.length ? ", " + evts.length + (evts.length === 1 ? " plan" : " plans") : ", no plans")) + '"' +
+          (isToday ? ' aria-current="date"' : "") + ">" +
           '<div class="cal-num">' + day + "</div>" +
           '<div class="cal-evts">' +
             evts.slice(0, 3).map((e) => (
@@ -349,6 +372,9 @@ window.SG = window.SG || {};
     $("#cal-grid").innerHTML = html;
     $$("#cal-grid .cal-cell[data-date]").forEach((c) => {
       c.onclick = () => openDay(c.getAttribute("data-date"));
+      c.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDay(c.getAttribute("data-date")); }
+      };
     });
 
     renderUpcoming();
@@ -603,7 +629,7 @@ window.SG = window.SG || {};
           return (
             '<div class="goal-card" data-id="' + esc(g.id) + '">' +
               '<button class="icon-btn del corner" data-del="' + esc(g.id) + '">✕</button>' +
-              ring(p, "", "") +
+              ring(p, "", "", g.title + ": " + g.current + " of " + g.target + " " + (g.unit || "") + ", " + Math.round(p) + "%") +
               '<h4>' + esc(g.title) + "</h4>" +
               '<p class="goal-nums">' + esc(g.current) + " / " + esc(g.target) + " " + esc(g.unit || "") + "</p>" +
               '<div class="goal-actions">' +
@@ -788,7 +814,10 @@ window.SG = window.SG || {};
     S.state.profile.theme = t;
     S.save();
     const btn = $("#theme-toggle");
-    if (btn) btn.textContent = t === "dark" ? "☀️" : "🌙";
+    if (btn) {
+      btn.textContent = t === "dark" ? "☀️" : "🌙";
+      btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    }
   }
   function toggleTheme() {
     applyTheme(S.state.profile.theme === "dark" ? "light" : "dark");
@@ -797,14 +826,19 @@ window.SG = window.SG || {};
   /* ============================================================ NAV / INIT */
   function showTab(name) {
     $$(".tab").forEach((t) => t.classList.toggle("active", t.id === "tab-" + name));
-    $$(".nav-link").forEach((n) => n.classList.toggle("active", n.dataset.tab === name));
+    $$(".nav-link").forEach((n) => {
+      const on = n.dataset.tab === name;
+      n.classList.toggle("active", on);
+      if (on) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current");
+    });
     // re-render the tab we're entering (keeps data fresh)
     if (name === "dashboard") renderDashboard();
     if (name === "timer") renderTimer();
     if (name === "calendar") renderCalendar();
     if (name === "bucket") renderBucket();
     if (name === "goals") renderGoals();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
     try { location.hash = name; } catch (e) {}
   }
 
@@ -814,6 +848,7 @@ window.SG = window.SG || {};
 
   function bind() {
     $$(".nav-link").forEach((n) => (n.onclick = () => showTab(n.dataset.tab)));
+    $$("[data-goto]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.goto)));
     $("#theme-toggle").onclick = toggleTheme;
     $("#settings-btn").onclick = openSettings;
 
@@ -837,6 +872,14 @@ window.SG = window.SG || {};
       if (e.target.id === "modal-backdrop" || e.target.hasAttribute("data-close")) closeModal();
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+    $("#modal-backdrop").addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const items = modalFocusables();
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
 
     SG.gcal.setOnChange(() => { renderGcalStatus(); renderCalendar(); renderDashboard(); });
   }
