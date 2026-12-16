@@ -157,6 +157,17 @@ window.SG = window.SG || {};
       else localStorage.removeItem(TIMER_KEY);
     } catch (e) { /* ignore */ }
   }
+  /* Turn a stopped timer into a session, or null if it ran under a full
+     minute. Only whole minutes count, and the session belongs to the day
+     the timer started, so 23:30 to 00:20 stays on the first day. */
+  function sessionFromTimer(running, now) {
+    const minutes = Math.floor((now - running.startTs) / 60000);
+    if (minutes < 1) return null;
+    return {
+      id: uid(), date: dateStr(new Date(running.startTs)), subject: running.subject,
+      minutes, note: "", ts: now,
+    };
+  }
 
   /* ---- export / import ---- */
   function exportData() { return JSON.stringify(state, null, 2); }
@@ -296,7 +307,7 @@ window.SG = window.SG || {};
     state, save, uid,
     dateStr, todayStr, parseDate, addDays, humanDate,
     minutesOn, totalMinutes, last7, streak, subjectTotals, fmtHM,
-    getTimer, setTimer,
+    getTimer, setTimer, sessionFromTimer,
     exportData, parseImport, applyImport, importData, hasImportBackup, undoImport, resetAll,
   };
 })(window.SG);

@@ -218,15 +218,12 @@ window.SG = window.SG || {};
   function stopTimer() {
     const running = S.getTimer();
     if (!running) return;
-    const mins = Math.round((Date.now() - running.startTs) / 60000);
+    const session = S.sessionFromTimer(running, Date.now());
     S.setTimer(null);
-    if (mins >= 1) {
-      S.state.sessions.push({
-        id: S.uid(), date: S.todayStr(), subject: running.subject,
-        minutes: mins, note: "", ts: Date.now(),
-      });
+    if (session) {
+      S.state.sessions.push(session);
       S.save();
-      toast("Logged " + S.fmtHM(mins) + " of " + running.subject + " 🌱", "ok");
+      toast("Logged " + S.fmtHM(session.minutes) + " of " + running.subject + " 🌱", "ok");
     } else {
       toast("Session under a minute — not logged.");
     }
