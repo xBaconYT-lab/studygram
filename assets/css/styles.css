@@ -166,7 +166,7 @@ main { padding: 8px clamp(16px, 4vw, 40px) 80px; max-width: 1180px; margin: 0 au
 .ring svg { width: 150px; height: 150px; transform: rotate(-90deg); }
 .ring-bg { fill: none; stroke: var(--line); stroke-width: 12; }
 .ring-fg {
-  fill: none; stroke: url(#ringgrad); stroke-width: 12; stroke-linecap: round;
+  fill: none; stroke-width: 12; stroke-linecap: round;
   transition: stroke-dashoffset .8s cubic-bezier(.5,0,.2,1);
   stroke: var(--lav-deep);
 }
@@ -183,10 +183,10 @@ main { padding: 8px clamp(16px, 4vw, 40px) 80px; max-width: 1180px; margin: 0 au
 .bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; }
 .bar-fill {
   width: 100%; border-radius: 10px 10px 4px 4px; position: relative;
-  background: linear-gradient(180deg, var(--lav) 0%, var(--pink) 100%);
+  background: var(--lav);
   min-height: 4px; transition: height .6s cubic-bezier(.5,0,.2,1);
 }
-.bar-fill.goal-hit { background: linear-gradient(180deg, var(--mint) 0%, #7fd0b0 100%); }
+.bar-fill.goal-hit { background: var(--mint); }
 .bar-val {
   position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
   font-size: .62rem; font-weight: 800; color: var(--ink-soft); white-space: nowrap;
@@ -196,13 +196,13 @@ main { padding: 8px clamp(16px, 4vw, 40px) 80px; max-width: 1180px; margin: 0 au
 /* --------------------------------------------------------------- progress */
 .progress { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; flex: 1; }
 .progress.big { height: 16px; }
-.progress-fill { height: 100%; border-radius: 999px; background: var(--accent-grad); transition: width .6s; }
-.progress-fill.c0 { background: linear-gradient(90deg,#b8a4e3,#9a7fd6); }
-.progress-fill.c1 { background: linear-gradient(90deg,#f7b7cd,#ef97b6); }
-.progress-fill.c2 { background: linear-gradient(90deg,#a8e6cf,#7fd0b0); }
-.progress-fill.c3 { background: linear-gradient(90deg,#a9d6f5,#7bb8ec); }
-.progress-fill.c4 { background: linear-gradient(90deg,#ffd8be,#ffb38a); }
-.progress-fill.c5 { background: linear-gradient(90deg,#ffe6a7,#ffd166); }
+.progress-fill { height: 100%; border-radius: 999px; background: var(--lav); transition: width .6s; }
+.progress-fill.c0 { background: var(--lav); }
+.progress-fill.c1 { background: var(--pink); }
+.progress-fill.c2 { background: var(--mint); }
+.progress-fill.c3 { background: var(--sky); }
+.progress-fill.c4 { background: var(--peach); }
+.progress-fill.c5 { background: var(--yellow); }
 
 /* ------------------------------------------------------------ plans/lists */
 .plan-row, .up-row, .session-row {
