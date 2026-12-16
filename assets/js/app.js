@@ -125,7 +125,7 @@ window.SG = window.SG || {};
   /* ============================================================ DASHBOARD */
   function renderDashboard() {
     const name = S.state.profile.name;
-    $("#greet").textContent = greeting() + (name ? ", " + name : "") + " ✨";
+    $("#greet").textContent = greeting() + (name ? ", " + name : "");
 
     const todayMin = S.minutesOn(S.todayStr());
     const goal = S.state.profile.dailyGoalMinutes || 240;
@@ -169,7 +169,7 @@ window.SG = window.SG || {};
     // bucket preview
     const pending = S.state.bucket.filter((b) => !b.done).slice(0, 4);
     $("#dash-bucket").innerHTML = pending.length
-      ? pending.map((b) => '<li>✦ ' + esc(b.text) + "</li>").join("")
+      ? pending.map((b) => '<li>' + esc(b.text) + "</li>").join("")
       : '<li class="empty">Your bucket list is empty — dream big! 🌟</li>';
 
     const q = quoteOfDay();
@@ -450,7 +450,7 @@ window.SG = window.SG || {};
           '<div class="day-evt" data-id="' + esc(e.id) + '">' +
             '<div><b>' + (e.time ? esc(e.time) + " " : "") + esc(e.title) + "</b>" +
               (e.note ? "<small>" + esc(e.note) + "</small>" : "") +
-              (e.gcalId ? '<small class="synced-txt">✓ on Google Calendar</small>' : "") + "</div>" +
+              (e.gcalId ? '<small class="synced-txt">On Google Calendar</small>' : "") + "</div>" +
             '<button class="icon-btn" title="Edit" aria-label="Edit plan" data-edit="' + esc(e.id) + '">' + icon("edit") + "</button>" +
             '<button class="icon-btn del" title="Delete" aria-label="Delete plan" data-del="' + esc(e.id) + '">' + icon("x") + "</button>" +
           "</div>"
@@ -467,7 +467,7 @@ window.SG = window.SG || {};
           (SG.gcal.connected() ? "checked" : "") + '> Also add to Google Calendar' +
           (SG.gcal.connected() ? "" : ' <small>(connect below)</small>') + "</label>";
 
-    openModal("📅 " + S.humanDate(ds), (
+    openModal(S.humanDate(ds), (
       '<div class="day-evts">' + listHTML + "</div>" +
       '<hr class="soft">' +
       '<h4 class="mini-h">' + (editing ? "Edit plan" : "Add a plan") + "</h4>" +
@@ -619,7 +619,7 @@ window.SG = window.SG || {};
       const items = groups[cat];
       return (
         '<div class="bucket-cat">' +
-          '<h4>' + catIcon(cat) + " " + cat + "</h4>" +
+          '<h4>' + cat + "</h4>" +
           (items.length
             ? items.map((b) => (
                 '<label class="bucket-item' + (b.done ? " done" : "") + '">' +
@@ -646,9 +646,6 @@ window.SG = window.SG || {};
         S.save(); renderBucket(); renderDashboard();
       };
     });
-  }
-  function catIcon(c) {
-    return { Academic: "🎓", Career: "💼", Personal: "💖", Adventure: "🌍", Health: "🌿", Creative: "🎨" }[c] || "✦";
   }
   function addBucket() {
     const text = $("#bucket-input").value.trim();
@@ -720,7 +717,7 @@ window.SG = window.SG || {};
     }
   }
   function newGoal() {
-    openModal("🎯 New goal", (
+    openModal("New goal", (
       '<label>Goal<input id="ng-title" type="text" placeholder="e.g. Read 12 books this year"></label>' +
       '<div class="row">' +
         '<label>Target<input id="ng-target" type="number" min="1" value="10"></label>' +
@@ -746,7 +743,7 @@ window.SG = window.SG || {};
   /* ============================================================= SETTINGS */
   function openSettings() {
     const p = S.state.profile;
-    openModal("⚙️ Settings", (
+    openModal("Settings", (
       '<label>Your name<input id="set-name" type="text" value="' + esc(p.name) + '" placeholder="what should we call you?"></label>' +
       '<div class="row">' +
         '<label>Daily goal (hours)<input id="set-goalh" type="number" min="0" max="24" value="' +
@@ -766,9 +763,9 @@ window.SG = window.SG || {};
       '<h4 class="mini-h">Your data</h4>' +
       '<p class="hint">Everything is stored privately in this browser. Back it up here.</p>' +
       '<div class="row">' +
-        '<button class="btn ghost tiny" id="set-export">⬇ Export</button>' +
-        '<button class="btn ghost tiny" id="set-csv">⬇ Sessions CSV</button>' +
-        '<button class="btn ghost tiny" id="set-import">⬆ Import</button>' +
+        '<button class="btn ghost tiny" id="set-export">Export JSON</button>' +
+        '<button class="btn ghost tiny" id="set-csv">Export sessions CSV</button>' +
+        '<button class="btn ghost tiny" id="set-import">Import</button>' +
         '<button class="btn ghost tiny danger" id="set-reset">Reset all</button>' +
       "</div>" +
       (S.hasImportBackup()

@@ -67,47 +67,47 @@
 
   <!-- ============================================================== NAV -->
   <nav class="nav" aria-label="Sections">
-    <button class="nav-link active" data-tab="dashboard">🏠 Dashboard</button>
-    <button class="nav-link" data-tab="timer">⏱️ Study Timer</button>
-    <button class="nav-link" data-tab="calendar">🗓️ Calendar</button>
-    <button class="nav-link" data-tab="bucket">🌟 Bucket List</button>
-    <button class="nav-link" data-tab="goals">🎯 Goals</button>
+    <button class="nav-link active" data-tab="dashboard">Dashboard</button>
+    <button class="nav-link" data-tab="timer">Study Timer</button>
+    <button class="nav-link" data-tab="calendar">Calendar</button>
+    <button class="nav-link" data-tab="bucket">Bucket List</button>
+    <button class="nav-link" data-tab="goals">Goals</button>
   </nav>
 
   <main>
     <!-- ======================================================= DASHBOARD -->
     <section class="tab active" id="tab-dashboard" aria-labelledby="greet">
       <div class="hero">
-        <h2 id="greet">Welcome ✨</h2>
+        <h2 id="greet">Welcome</h2>
         <p>Here's your study glow-up at a glance. Consistency &gt; perfection.</p>
       </div>
 
       <div class="grid g-4 mb">
-        <div class="card stat"><div class="emoji">⏳</div><div class="num" id="stat-today">0m</div><div class="cap">Today</div></div>
-        <div class="card stat"><div class="emoji">🔥</div><div class="num" id="stat-streak">0 days</div><div class="cap">Streak</div></div>
-        <div class="card stat"><div class="emoji">📆</div><div class="num" id="stat-week">0m</div><div class="cap">This week</div></div>
-        <div class="card stat"><div class="emoji">🏆</div><div class="num" id="stat-total">0m</div><div class="cap">All time</div></div>
+        <div class="card stat"><div class="num" id="stat-today">0m</div><div class="cap">Today</div></div>
+        <div class="card stat"><div class="num" id="stat-streak">0 days</div><div class="cap">Streak</div></div>
+        <div class="card stat"><div class="num" id="stat-week">0m</div><div class="cap">This week</div></div>
+        <div class="card stat"><div class="num" id="stat-total">0m</div><div class="cap">All time</div></div>
       </div>
 
       <div class="grid g-3">
         <div class="card">
-          <div class="card-head"><h3>🎯 Daily goal</h3></div>
+          <div class="card-head"><h3>Daily goal</h3></div>
           <div id="today-ring"></div>
         </div>
         <div class="card span-2">
-          <div class="card-head"><h3>📊 This week</h3><small>green = goal reached</small></div>
+          <div class="card-head"><h3>This week</h3><small>green = goal reached</small></div>
           <div id="dash-week-chart"></div>
         </div>
       </div>
 
       <div class="grid g-2 mt">
         <div class="card">
-          <div class="card-head"><h3>🗓️ Today's plans</h3>
+          <div class="card-head"><h3>Today's plans</h3>
             <button class="btn tiny ghost" data-goto="calendar">Open calendar</button></div>
           <div id="dash-today-plans"></div>
         </div>
         <div class="card">
-          <div class="card-head"><h3>🎯 Goals</h3>
+          <div class="card-head"><h3>Goals</h3>
             <button class="btn tiny ghost" data-goto="goals">All goals</button></div>
           <div id="dash-goals"></div>
         </div>
@@ -115,12 +115,12 @@
 
       <div class="grid g-2 mt">
         <div class="card">
-          <div class="card-head"><h3>🌟 Bucket list</h3>
+          <div class="card-head"><h3>Bucket list</h3>
             <button class="btn tiny ghost" data-goto="bucket">See all</button></div>
           <ul class="dash-bucket" id="dash-bucket"></ul>
         </div>
         <div class="card center-col">
-          <div class="card-head"><h3>💬 Daily motivation</h3></div>
+          <div class="card-head"><h3>Daily motivation</h3></div>
           <p class="quote" id="dash-quote"></p>
         </div>
       </div>
@@ -128,7 +128,7 @@
 
     <!-- =========================================================== TIMER -->
     <section class="tab" id="tab-timer" aria-labelledby="h-timer">
-      <div class="hero"><h2 id="h-timer">⏱️ Study Timer</h2><p>Start the timer for a focus session, or log time you've already done.</p></div>
+      <div class="hero"><h2 id="h-timer">Study Timer</h2><p>Start the timer for a focus session, or log time you've already done.</p></div>
 
       <div class="card timer-hero">
         <div class="timer-subject-wrap">
@@ -138,32 +138,32 @@
         </div>
         <div class="timer-clock" id="timer-clock" role="timer" aria-label="Elapsed time">00:00:00</div>
         <div class="timer-controls">
-          <button class="btn" id="timer-start">▶ Start focus</button>
-          <button class="btn danger hidden" id="timer-stop">■ Stop &amp; log</button>
-          <button class="btn ghost" id="timer-manual">✎ Log time manually</button>
+          <button class="btn" id="timer-start">Start focus</button>
+          <button class="btn danger hidden" id="timer-stop">Stop and log</button>
+          <button class="btn ghost" id="timer-manual">Log time manually</button>
         </div>
       </div>
 
       <div class="grid g-2 mt">
         <div class="card">
-          <div class="card-head"><h3>📊 This week</h3></div>
+          <div class="card-head"><h3>This week</h3></div>
           <div id="timer-week-chart"></div>
         </div>
         <div class="card">
-          <div class="card-head"><h3>📚 By subject</h3><button class="btn tiny ghost" id="subject-targets">Weekly targets</button></div>
+          <div class="card-head"><h3>By subject</h3><button class="btn tiny ghost" id="subject-targets">Weekly targets</button></div>
           <div id="subject-breakdown"></div>
         </div>
       </div>
 
       <div class="card mt">
-        <div class="card-head"><h3>🕑 Recent sessions</h3></div>
+        <div class="card-head"><h3>Recent sessions</h3></div>
         <div id="session-list"></div>
       </div>
     </section>
 
     <!-- ========================================================= CALENDAR -->
     <section class="tab" id="tab-calendar" aria-labelledby="h-calendar">
-      <div class="hero"><h2 id="h-calendar">🗓️ Calendar &amp; Planner</h2><p>Click any day to add a study plan. Sync it to your Google Calendar.</p></div>
+      <div class="hero"><h2 id="h-calendar">Calendar &amp; Planner</h2><p>Click any day to add a study plan. Sync it to your Google Calendar.</p></div>
 
       <div class="card">
         <div class="cal-toolbar">
@@ -171,28 +171,28 @@
           <button class="btn tiny ghost" id="cal-prev">‹ Prev</button>
           <button class="btn tiny ghost" id="cal-today">Today</button>
           <button class="btn tiny ghost" id="cal-next">Next ›</button>
-          <button class="btn tiny" id="cal-add">＋ New plan</button>
+          <button class="btn tiny" id="cal-add">New plan</button>
         </div>
         <div class="cal-grid" id="cal-grid"></div>
         <div class="gcal-bar" id="gcal-status"></div>
       </div>
 
       <div class="card mt">
-        <div class="card-head"><h3>📌 Upcoming plans</h3></div>
+        <div class="card-head"><h3>Upcoming plans</h3></div>
         <div id="upcoming-list"></div>
       </div>
     </section>
 
     <!-- =========================================================== BUCKET -->
     <section class="tab" id="tab-bucket" aria-labelledby="h-bucket">
-      <div class="hero"><h2 id="h-bucket">🌟 Bucket List</h2><p>Dream big. Every check-off is proof you're becoming that person.</p></div>
+      <div class="hero"><h2 id="h-bucket">Bucket List</h2><p>Dream big. Every check-off is proof you're becoming that person.</p></div>
 
       <div class="card">
         <div class="bucket-progress" id="bucket-progress"></div>
         <div class="bucket-add">
           <input type="text" id="bucket-input" aria-label="New bucket list item" placeholder="Add a dream, e.g. Get a 4.0 GPA" />
           <select id="bucket-cat" aria-label="Category"></select>
-          <button class="btn" id="bucket-add">＋ Add</button>
+          <button class="btn" id="bucket-add">Add</button>
         </div>
       </div>
 
@@ -203,15 +203,15 @@
 
     <!-- ============================================================ GOALS -->
     <section class="tab" id="tab-goals" aria-labelledby="h-goals">
-      <div class="hero"><h2 id="h-goals">🎯 Goals &amp; Motivation</h2><p>Track measurable targets and feed your mind good things.</p></div>
+      <div class="hero"><h2 id="h-goals">Goals &amp; Motivation</h2><p>Track measurable targets and feed your mind good things.</p></div>
 
       <div class="card">
-        <div class="card-head"><h3>🎯 My goals</h3><button class="btn tiny" id="goals-new">＋ New goal</button></div>
+        <div class="card-head"><h3>My goals</h3><button class="btn tiny" id="goals-new">New goal</button></div>
         <div class="grid g-3" id="goals-grid"></div>
       </div>
 
       <div class="card mt">
-        <div class="card-head"><h3>💖 Daily affirmations</h3></div>
+        <div class="card-head"><h3>Daily affirmations</h3></div>
         <div id="affirmations"></div>
       </div>
     </section>
