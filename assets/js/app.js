@@ -10,6 +10,7 @@ window.SG = window.SG || {};
   const S = SG.store;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  const icon = (name) => '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
   const esc = (str) =>
     String(str == null ? "" : str).replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -61,14 +62,7 @@ window.SG = window.SG || {};
   const QUOTES = [
     ["The secret of getting ahead is getting started.", "Mark Twain"],
     ["Don't watch the clock; do what it does. Keep going.", "Sam Levenson"],
-    ["Small steps every day add up to big results.", "—"],
-    ["Discipline is choosing between what you want now and what you want most.", "—"],
     ["You don't have to be great to start, but you have to start to be great.", "Zig Ziglar"],
-    ["Focus on progress, not perfection.", "—"],
-    ["A little progress each day adds up to big results.", "—"],
-    ["Study now, shine later.", "—"],
-    ["Your future is created by what you do today, not tomorrow.", "—"],
-    ["Dream big. Study hard. Stay humble.", "—"],
     ["The expert in anything was once a beginner.", "Helen Hayes"],
     ["Success is the sum of small efforts repeated day in and day out.", "R. Collier"],
   ];
@@ -124,7 +118,7 @@ window.SG = window.SG || {};
   /* ============================================================ DASHBOARD */
   function renderDashboard() {
     const name = S.state.profile.name;
-    $("#greet").textContent = greeting() + (name ? ", " + name : "") + " ✨";
+    $("#greet").textContent = greeting() + (name ? ", " + name : "");
 
     const todayMin = S.minutesOn(S.todayStr());
     const goal = S.state.profile.dailyGoalMinutes || 240;
@@ -148,7 +142,7 @@ window.SG = window.SG || {};
       .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
     $("#dash-today-plans").innerHTML = plans.length
       ? plans.map(planRow).join("")
-      : '<p class="empty">No plans today. Add one in the Calendar tab 🗓️</p>';
+      : '<p class="empty">No plans today. Add one in the Calendar tab.</p>';
 
     // goals mini
     const goals = S.state.goals.slice(0, 3);
@@ -163,16 +157,16 @@ window.SG = window.SG || {};
             "</div>"
           );
         }).join("")
-      : '<p class="empty">Set a goal in the Goals tab 🎯</p>';
+      : '<p class="empty">No goals yet. Add one in the Goals tab.</p>';
 
     // bucket preview
     const pending = S.state.bucket.filter((b) => !b.done).slice(0, 4);
     $("#dash-bucket").innerHTML = pending.length
-      ? pending.map((b) => '<li>✦ ' + esc(b.text) + "</li>").join("")
-      : '<li class="empty">Your bucket list is empty — dream big! 🌟</li>';
+      ? pending.map((b) => '<li>' + esc(b.text) + "</li>").join("")
+      : '<li class="empty">Your bucket list is empty.</li>';
 
     const q = quoteOfDay();
-    $("#dash-quote").innerHTML = "&ldquo;" + esc(q[0]) + "&rdquo;<span>— " + esc(q[1]) + "</span>";
+    $("#dash-quote").innerHTML = "&ldquo;" + esc(q[0]) + "&rdquo;<span>" + esc(q[1]) + "</span>";
   }
 
   function planRow(e) {
@@ -234,7 +228,7 @@ window.SG = window.SG || {};
   function startTimer() {
     S.setTimer({ startTs: Date.now(), subject: $("#timer-subject").value });
     renderTimer();
-    toast("Timer started — focus time! 🎧");
+    toast("Timer started.");
   }
   function stopTimer() {
     const running = S.getTimer();
@@ -244,9 +238,9 @@ window.SG = window.SG || {};
     if (session) {
       S.state.sessions.push(session);
       S.save();
-      toast("Logged " + S.fmtHM(session.minutes) + " of " + running.subject + " 🌱", "ok");
+      toast("Logged " + S.fmtHM(session.minutes) + " of " + running.subject + ".", "ok");
     } else {
-      toast("Session under a minute — not logged.");
+      toast("Under a minute, so it was not logged.");
     }
     renderTimer();
     renderDashboard();
@@ -282,7 +276,7 @@ window.SG = window.SG || {};
       closeModal();
       renderTimer();
       renderDashboard();
-      toast(existing ? "Session updated." : "Logged " + S.fmtHM(mins) + " 🌟", "ok");
+      toast(existing ? "Session updated." : "Logged " + S.fmtHM(mins) + ".", "ok");
     };
   }
 
@@ -295,11 +289,11 @@ window.SG = window.SG || {};
             '<div class="session-main"><b>' + esc(s.subject) + "</b>" +
               '<small>' + esc(S.humanDate(s.date)) + (s.note ? " · " + esc(s.note) : "") + "</small></div>" +
             '<span class="session-mins">' + S.fmtHM(s.minutes) + "</span>" +
-            '<button class="icon-btn" title="Edit" aria-label="Edit session" data-edit="' + esc(s.id) + '">✎</button>' +
-            '<button class="icon-btn del" title="Delete" data-del="' + esc(s.id) + '">✕</button>' +
+            '<button class="icon-btn" title="Edit" aria-label="Edit session" data-edit="' + esc(s.id) + '">' + icon("edit") + "</button>" +
+            '<button class="icon-btn del" title="Delete" aria-label="Delete session" data-del="' + esc(s.id) + '">' + icon("x") + "</button>" +
           "</div>"
         )).join("")
-      : '<p class="empty">No sessions yet. Start the timer above! ⏱️</p>';
+      : '<p class="empty">No sessions yet. Start the timer or log time by hand.</p>';
 
     $$("#session-list [data-del]").forEach((b) => {
       b.onclick = () => {
@@ -449,12 +443,12 @@ window.SG = window.SG || {};
           '<div class="day-evt" data-id="' + esc(e.id) + '">' +
             '<div><b>' + (e.time ? esc(e.time) + " " : "") + esc(e.title) + "</b>" +
               (e.note ? "<small>" + esc(e.note) + "</small>" : "") +
-              (e.gcalId ? '<small class="synced-txt">✓ on Google Calendar</small>' : "") + "</div>" +
-            '<button class="icon-btn" title="Edit" aria-label="Edit plan" data-edit="' + esc(e.id) + '">✎</button>' +
-            '<button class="icon-btn del" data-del="' + esc(e.id) + '">✕</button>' +
+              (e.gcalId ? '<small class="synced-txt">On Google Calendar</small>' : "") + "</div>" +
+            '<button class="icon-btn" title="Edit" aria-label="Edit plan" data-edit="' + esc(e.id) + '">' + icon("edit") + "</button>" +
+            '<button class="icon-btn del" title="Delete" aria-label="Delete plan" data-del="' + esc(e.id) + '">' + icon("x") + "</button>" +
           "</div>"
         )).join("")
-      : '<p class="empty">Nothing planned. Add something below 👇</p>';
+      : '<p class="empty">Nothing planned for this day.</p>';
 
     const editing = editId ? S.state.events.find((x) => x.id === editId) : null;
     const f = editing || { title: "", time: "", endTime: "", note: "" };
@@ -466,7 +460,7 @@ window.SG = window.SG || {};
           (SG.gcal.connected() ? "checked" : "") + '> Also add to Google Calendar' +
           (SG.gcal.connected() ? "" : ' <small>(connect below)</small>') + "</label>";
 
-    openModal("📅 " + S.humanDate(ds), (
+    openModal(S.humanDate(ds), (
       '<div class="day-evts">' + listHTML + "</div>" +
       '<hr class="soft">' +
       '<h4 class="mini-h">' + (editing ? "Edit plan" : "Add a plan") + "</h4>" +
@@ -523,14 +517,14 @@ window.SG = window.SG || {};
         try {
           const res = await SG.gcal.pushEvent(evt);
           evt.gcalId = res.id;
-          toast("Added & synced to Google Calendar ✓", "ok");
+          toast("Added and synced to Google Calendar.", "ok");
         } catch (err) {
           toast("Saved locally, Google sync failed: " + err.message, "warn");
         }
       } else if (wantSync && !SG.gcal.connected()) {
         toast("Saved locally. Connect Google to sync.", "warn");
       } else {
-        toast(editing ? "Plan updated." : "Plan added 🗓️", "ok");
+        toast(editing ? "Plan updated." : "Plan added.", "ok");
       }
       if (!editing) S.state.events.push(evt);
       S.save();
@@ -568,7 +562,7 @@ window.SG = window.SG || {};
     try {
       toast("Opening Google sign-in…");
       await SG.gcal.connect();
-      toast("Connected to Google Calendar ✓", "ok");
+      toast("Connected to Google Calendar.", "ok");
     } catch (err) {
       toast(err.message || "Could not connect.", "warn");
     }
@@ -592,7 +586,7 @@ window.SG = window.SG || {};
       S.save();
       renderCalendar();
       renderDashboard();
-      toast(added ? "Imported " + added + " event(s) ✓" : "Already up to date.", "ok");
+      toast(added ? "Imported " + added + (added === 1 ? " event." : " events.") : "Already up to date.", "ok");
     } catch (err) {
       toast(err.message || "Import failed.", "warn");
     }
@@ -612,19 +606,19 @@ window.SG = window.SG || {};
     $("#bucket-progress").innerHTML =
       '<div class="progress big"><div class="progress-fill" style="width:' +
       (total ? (done / total) * 100 : 0) + '%"></div></div>' +
-      "<span>" + done + " / " + total + " dreams achieved</span>";
+      "<span>" + done + " / " + total + " done</span>";
 
     $("#bucket-groups").innerHTML = BUCKET_CATS.map((cat) => {
       const items = groups[cat];
       return (
         '<div class="bucket-cat">' +
-          '<h4>' + catIcon(cat) + " " + cat + "</h4>" +
+          '<h4>' + cat + "</h4>" +
           (items.length
             ? items.map((b) => (
                 '<label class="bucket-item' + (b.done ? " done" : "") + '">' +
                   '<input type="checkbox" data-toggle="' + esc(b.id) + '"' + (b.done ? " checked" : "") + ">" +
                   "<span>" + esc(b.text) + "</span>" +
-                  '<button class="icon-btn del" data-del="' + esc(b.id) + '">✕</button>' +
+                  '<button class="icon-btn del" title="Delete" aria-label="Delete item" data-del="' + esc(b.id) + '">' + icon("x") + "</button>" +
                 "</label>"
               )).join("")
             : '<p class="empty small">Nothing here yet.</p>') +
@@ -636,7 +630,7 @@ window.SG = window.SG || {};
       c.onchange = () => {
         const it = S.state.bucket.find((x) => x.id === c.getAttribute("data-toggle"));
         if (it) { it.done = c.checked; S.save(); renderBucket(); renderDashboard();
-          if (it.done) toast("Dream achieved! 🎉", "ok"); }
+          if (it.done) toast("Marked as done.", "ok"); }
       };
     });
     $$("#bucket-groups [data-del]").forEach((b) => {
@@ -645,9 +639,6 @@ window.SG = window.SG || {};
         S.save(); renderBucket(); renderDashboard();
       };
     });
-  }
-  function catIcon(c) {
-    return { Academic: "🎓", Career: "💼", Personal: "💖", Adventure: "🌍", Health: "🌿", Creative: "🎨" }[c] || "✦";
   }
   function addBucket() {
     const text = $("#bucket-input").value.trim();
@@ -659,7 +650,7 @@ window.SG = window.SG || {};
     $("#bucket-input").value = "";
     renderBucket();
     renderDashboard();
-    toast("Added to your bucket list 🌟", "ok");
+    toast("Added to your bucket list.", "ok");
   }
 
   /* ================================================================ GOALS */
@@ -669,7 +660,7 @@ window.SG = window.SG || {};
           const p = g.target ? Math.min(100, (g.current / g.target) * 100) : 0;
           return (
             '<div class="goal-card" data-id="' + esc(g.id) + '">' +
-              '<button class="icon-btn del corner" data-del="' + esc(g.id) + '">✕</button>' +
+              '<button class="icon-btn del corner" title="Delete" aria-label="Delete goal" data-del="' + esc(g.id) + '">' + icon("x") + "</button>" +
               ring(p, "", "", g.title + ": " + g.current + " of " + g.target + " " + (g.unit || "") + ", " + Math.round(p) + "%") +
               '<h4>' + esc(g.title) + "</h4>" +
               '<p class="goal-nums">' + esc(g.current) + " / " + esc(g.target) + " " + esc(g.unit || "") + "</p>" +
@@ -680,7 +671,7 @@ window.SG = window.SG || {};
             "</div>"
           );
         }).join("")
-      : '<p class="empty">No goals yet — click “New goal” to set your first target 🎯</p>';
+      : '<p class="empty">No goals yet. Use New goal to add one.</p>';
 
     $$("#goals-grid [data-inc]").forEach((b) => b.onclick = () => bumpGoal(b.getAttribute("data-inc"), 1));
     $$("#goals-grid [data-dec]").forEach((b) => b.onclick = () => bumpGoal(b.getAttribute("data-dec"), -1));
@@ -695,10 +686,10 @@ window.SG = window.SG || {};
   }
   function defaultAffirmations() {
     return [
-      "I am capable of amazing things.",
-      "Every study session brings me closer to my dreams.",
-      "I show up for myself, even on hard days.",
-      "Consistency is my superpower.",
+      "Twenty focused minutes beat an hour of half-studying.",
+      "Missing one day is fine. Missing two starts a habit.",
+      "Start with the hardest subject while you are fresh.",
+      "Write down what you finished, not only what is left.",
     ];
   }
   function bumpGoal(id, dir) {
@@ -711,7 +702,7 @@ window.SG = window.SG || {};
       $("#g-add").onclick = () => {
         g.current = Math.max(0, (Number(g.current) || 0) + (Number($("#g-amt").value) || 0));
         S.save(); closeModal(); renderGoals(); renderDashboard();
-        if (g.target && g.current >= g.target) toast("Goal complete! You did it! 🏆", "ok");
+        if (g.target && g.current >= g.target) toast("Goal reached.", "ok");
       };
     } else {
       g.current = Math.max(0, (Number(g.current) || 0) - 1);
@@ -719,7 +710,7 @@ window.SG = window.SG || {};
     }
   }
   function newGoal() {
-    openModal("🎯 New goal", (
+    openModal("New goal", (
       '<label>Goal<input id="ng-title" type="text" placeholder="e.g. Read 12 books this year"></label>' +
       '<div class="row">' +
         '<label>Target<input id="ng-target" type="number" min="1" value="10"></label>' +
@@ -738,14 +729,14 @@ window.SG = window.SG || {};
         unit: $("#ng-unit").value.trim(), ts: Date.now(),
       });
       S.save(); closeModal(); renderGoals(); renderDashboard();
-      toast("Goal set — go get it! 🎯", "ok");
+      toast("Goal added.", "ok");
     };
   }
 
   /* ============================================================= SETTINGS */
   function openSettings() {
     const p = S.state.profile;
-    openModal("⚙️ Settings", (
+    openModal("Settings", (
       '<label>Your name<input id="set-name" type="text" value="' + esc(p.name) + '" placeholder="what should we call you?"></label>' +
       '<div class="row">' +
         '<label>Daily goal (hours)<input id="set-goalh" type="number" min="0" max="24" value="' +
@@ -765,9 +756,9 @@ window.SG = window.SG || {};
       '<h4 class="mini-h">Your data</h4>' +
       '<p class="hint">Everything is stored privately in this browser. Back it up here.</p>' +
       '<div class="row">' +
-        '<button class="btn ghost tiny" id="set-export">⬇ Export</button>' +
-        '<button class="btn ghost tiny" id="set-csv">⬇ Sessions CSV</button>' +
-        '<button class="btn ghost tiny" id="set-import">⬆ Import</button>' +
+        '<button class="btn ghost tiny" id="set-export">Export JSON</button>' +
+        '<button class="btn ghost tiny" id="set-csv">Export sessions CSV</button>' +
+        '<button class="btn ghost tiny" id="set-import">Import</button>' +
         '<button class="btn ghost tiny danger" id="set-reset">Reset all</button>' +
       "</div>" +
       (S.hasImportBackup()
@@ -786,7 +777,7 @@ window.SG = window.SG || {};
       S.save();
       closeModal();
       renderAll();
-      toast("Settings saved ✓", "ok");
+      toast("Settings saved.", "ok");
     };
     $("#set-export").onclick = () => download(S.exportData(), "application/json", "studygram-backup-" + S.todayStr() + ".json");
     $("#set-csv").onclick = () => download(S.sessionsCSV(), "text/csv", "studygram-sessions-" + S.todayStr() + ".csv");
@@ -860,7 +851,7 @@ window.SG = window.SG || {};
     S.save();
     const btn = $("#theme-toggle");
     if (btn) {
-      btn.textContent = t === "dark" ? "☀️" : "🌙";
+      btn.innerHTML = icon(t === "dark" ? "sun" : "moon");
       btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
     }
   }
@@ -939,7 +930,7 @@ window.SG = window.SG || {};
 
     // gentle onboarding for first-time users
     if (!S.state.profile.name && !S.state.sessions.length && !S.state.bucket.length) {
-      setTimeout(() => toast("Welcome! Tap ⚙️ to add your name & daily goal 💫"), 800);
+      setTimeout(() => toast("Open Settings to add your name and daily goal."), 800);
     }
   }
 
