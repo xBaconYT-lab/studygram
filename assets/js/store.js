@@ -311,3 +311,6 @@ window.SG = window.SG || {};
     exportData, parseImport, applyImport, importData, hasImportBackup, undoImport, resetAll,
   };
 })(window.SG);
+
+// Lets the tests load this file in Node. Browsers have no `module`, so nothing changes there.
+if (typeof module !== "undefined" && module.exports) module.exports = window.SG.store;

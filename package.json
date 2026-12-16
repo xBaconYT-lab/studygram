@@ -1,0 +1,7 @@
+{
+  "name": "studygram",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}
