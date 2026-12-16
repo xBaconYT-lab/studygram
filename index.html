@@ -25,6 +25,8 @@
     app sets as style attributes, and for styles Google sign-in injects.
   -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -139,7 +141,7 @@
           <div id="timer-week-chart"></div>
         </div>
         <div class="card">
-          <div class="card-head"><h3>📚 By subject</h3></div>
+          <div class="card-head"><h3>📚 By subject</h3><button class="btn tiny ghost" id="subject-targets">Weekly targets</button></div>
           <div id="subject-breakdown"></div>
         </div>
       </div>

@@ -134,3 +134,29 @@ test("undo restores the data from before the last import", () => {
 test("exports carry a version", () => {
   assert.equal(JSON.parse(S.exportData()).version, 2);
 });
+
+test("sessionsCSV quotes fields and defuses formulas", () => {
+  S.state.sessions.push(
+    { id: "a", date: "2026-12-02", subject: "Math", minutes: 30, note: 'ch 1, "hard"', ts: 2 },
+    { id: "b", date: "2026-12-01", subject: "=HYPERLINK(\"x\")", minutes: 15, note: "line1\nline2", ts: 1 },
+  );
+  assert.equal(S.sessionsCSV(),
+    "date,subject,minutes,note\r\n" +
+    "2026-12-01,\"'=HYPERLINK(\"\"x\"\")\",15,\"line1\nline2\"\r\n" +
+    "2026-12-02,Math,30,\"ch 1, \"\"hard\"\"\"\r\n");
+});
+
+test("weekBySubject covers the same 7 days as last7", () => {
+  freeze(at(2026, 12, 16));
+  session("2026-12-16", 30, "Math");
+  session("2026-12-10", 20, "Math");
+  session("2026-12-09", 99, "Math"); // 7 days back, outside
+  session("2026-12-12", 15, "Bio");
+  assert.deepEqual(S.weekBySubject(), { Math: 50, Bio: 15 });
+});
+
+test("import keeps valid subject targets only", () => {
+  S.importData(JSON.stringify({ subjectTargets: { Math: 300, Bio: -5, Art: "x", Code: 99999 } }));
+  assert.deepEqual(S.state.subjectTargets, { Math: 300 });
+  assert.throws(() => S.importData('{"subjectTargets":[1]}'));
+});

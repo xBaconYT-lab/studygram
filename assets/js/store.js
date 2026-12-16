@@ -22,6 +22,7 @@ window.SG = window.SG || {};
     bucket: [],   // { id, text, category, done, ts }
     goals: [],    // { id, title, target, current, unit, ts }
     subjects: ["Math", "Science", "Languages", "Reading", "Coding", "Revision"],
+    subjectTargets: {}, // { subject: minutes per 7 days }, optional
     settings: { googleClientId: "" },
   };
 
@@ -37,6 +38,7 @@ window.SG = window.SG || {};
       Object.keys(parsed || {}).forEach((k) => { merged[k] = parsed[k]; });
       merged.profile = Object.assign(clone(defaults.profile), parsed.profile || {});
       merged.settings = Object.assign(clone(defaults.settings), parsed.settings || {});
+      if (!merged.subjectTargets || typeof merged.subjectTargets !== "object" || Array.isArray(merged.subjectTargets)) merged.subjectTargets = {};
       if (!Array.isArray(merged.subjects) || !merged.subjects.length) merged.subjects = clone(defaults.subjects);
       merged.version = VERSION; // version 1 had no field and needs no migration
       return merged;
@@ -135,6 +137,19 @@ window.SG = window.SG || {};
       .sort((a, b) => b.minutes - a.minutes);
   }
 
+  /* Minutes per subject over the same 7 days as last7(). */
+  function weekBySubject() {
+    const from = dateStr(addDays(new Date(), -6));
+    const to = todayStr();
+    const map = {};
+    state.sessions.forEach((s) => {
+      if (s.date < from || s.date > to) return;
+      const key = s.subject || "Other";
+      map[key] = (map[key] || 0) + (Number(s.minutes) || 0);
+    });
+    return map;
+  }
+
   function fmtHM(mins) {
     mins = Math.max(0, Math.round(Number(mins) || 0));
     const h = Math.floor(mins / 60);
@@ -171,6 +186,19 @@ window.SG = window.SG || {};
 
   /* ---- export / import ---- */
   function exportData() { return JSON.stringify(state, null, 2); }
+
+  function csvCell(v) {
+    let t = String(v == null ? "" : v);
+    // A leading = + - @ makes spreadsheets run the cell as a formula
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+  function sessionsCSV() {
+    const rows = state.sessions.slice().sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
+    return ["date,subject,minutes,note"]
+      .concat(rows.map((s) => [s.date, s.subject, s.minutes, s.note].map(csvCell).join(",")))
+      .join("\r\n") + "\r\n";
+  }
 
   const MAX_ROWS = 20000; // per list, far above real use, stops a huge file freezing the page
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -261,6 +289,15 @@ window.SG = window.SG || {};
         if (aff.length) data.profile.affirmations = aff;
       }
     }
+    if (parsed.subjectTargets !== undefined) {
+      const t = parsed.subjectTargets;
+      if (!t || typeof t !== "object" || Array.isArray(t)) throw new Error('"subjectTargets" should be an object.');
+      data.subjectTargets = {};
+      Object.keys(t).slice(0, 100).forEach((k) => {
+        const name = text(k, 80), mins = Number(t[k]);
+        if (name && Number.isFinite(mins) && mins > 0 && mins <= 10080) data.subjectTargets[name] = Math.round(mins);
+      });
+    }
     if (parsed.settings && typeof parsed.settings === "object") {
       data.settings = { googleClientId: text(parsed.settings.googleClientId, 300) };
     }
@@ -306,9 +343,9 @@ window.SG = window.SG || {};
   SG.store = {
     state, save, uid,
     dateStr, todayStr, parseDate, addDays, humanDate,
-    minutesOn, totalMinutes, last7, streak, subjectTotals, fmtHM,
+    minutesOn, totalMinutes, last7, streak, subjectTotals, weekBySubject, fmtHM,
     getTimer, setTimer, sessionFromTimer,
-    exportData, parseImport, applyImport, importData, hasImportBackup, undoImport, resetAll,
+    exportData, sessionsCSV, parseImport, applyImport, importData, hasImportBackup, undoImport, resetAll,
   };
 })(window.SG);
 
